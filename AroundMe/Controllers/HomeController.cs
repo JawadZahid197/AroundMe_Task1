@@ -32,17 +32,17 @@ public class HomeController : Controller
         return View(await community.DetailsAsync(place, viewer?.LegacyUserId));
     }
 
-    public async Task<IActionResult> Index(string? search, int categoryId = 0)
+    public async Task<IActionResult> Index(int categoryId = 0)
     {
-        var model = await _home.GetHomeAsync(search, categoryId);
+        var model = await _home.GetHomeAsync(categoryId);
         return View(model);
     }
 
     // AJAX updates only the place cards; the full page stays open.
     [HttpGet]
-    public async Task<IActionResult> SearchResults(string? search, int categoryId = 0)
+    public async Task<IActionResult> CategoryResults(int categoryId = 0)
     {
-        var model = await _home.GetHomeAsync(search, categoryId);
+        var model = await _home.GetHomeAsync(categoryId);
         return PartialView("_PlaceResults", model);
     }
 

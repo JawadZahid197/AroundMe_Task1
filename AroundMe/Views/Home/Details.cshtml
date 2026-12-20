@@ -1,7 +1,7 @@
 @model AroundMe.Models.PlaceDetails
 @{ ViewData["Title"] = Model.Place.PlaceName; }
 <article class="detail-card">
-<div class="eyebrow">LOCAL DISCOVERY</div>
+<a class="back" asp-action="Index">← All places</a>
 <h1>@Model.Place.PlaceName</h1>
 <p class="text-muted">@Model.Place.Location · @Model.Place.CategoryName</p>
 @{ var photo = AroundMe.Models.PlacePhotos.Category(Model.Place.CategoryName); }

@@ -14,7 +14,7 @@ public class PlaceRepository : IPlaceRepository
         _factory = factory;
     }
 
-    public async Task<List<PlaceCard>> SearchAsync(string? search, int categoryId)
+    public async Task<List<PlaceCard>> ByCategoryAsync(int categoryId)
     {
         const string sql = @"SELECT p.PlaceId, p.PlaceName, p.Description, p.Location,
                 p.ImagePath, c.CategoryName, u.Username,
@@ -22,17 +22,12 @@ public class PlaceRepository : IPlaceRepository
             FROM Places p
             INNER JOIN Categories c ON p.CategoryId = c.CategoryId
             INNER JOIN Users u ON p.UserId = u.UserId
-            WHERE (@Search = '' OR p.PlaceName LIKE '%' + @Search + '%'
-                OR c.CategoryName LIKE '%' + @Search + '%'
-                OR p.Description LIKE '%' + @Search + '%'
-                OR p.Location LIKE '%' + @Search + '%')
-              AND (@CategoryId = 0 OR p.CategoryId = @CategoryId)
+            WHERE (@CategoryId = 0 OR p.CategoryId = @CategoryId)
             ORDER BY p.CreatedAt DESC";
 
         using var connection = _factory.CreateConnection();
         var places = await connection.QueryAsync<PlaceCard>(sql, new
         {
-            Search = (search ?? "").Trim(),
             CategoryId = categoryId
         });
 

@@ -1,0 +1,14 @@
+@inject Microsoft.AspNetCore.Identity.SignInManager<AroundMe.Models.ApplicationUser> SignIn
+@{
+    var connecting = User.Identity?.IsAuthenticated == true;
+    var enabled = (await SignIn.GetExternalAuthenticationSchemesAsync()).Any(s => s.Name == "Google");
+    var destination = (ViewData.Model as AroundMe.ViewModels.LoginViewModel)?.ReturnUrl;
+}
+@if (enabled)
+{
+    <form asp-controller="Account" asp-action="Google" method="post" class="google-form">
+        <input type="hidden" name="returnUrl" value="@destination" />
+        <button class="btn btn-outline-dark w-100">@(connecting ? "Connect Google account" : "Continue with Google")</button>
+    </form>
+    @if (!connecting) { <div class="divider">or use email</div> }
+}

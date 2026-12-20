@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using AroundMe.Models;
 using AroundMe.Repositories;
 using AroundMe.ViewModels;
@@ -81,8 +83,9 @@ public class AccountController : Controller
     }
 
     [HttpGet, AllowAnonymous]
-    public IActionResult Login(string? returnUrl = null)
+    public IActionResult Login(string? returnUrl = null, bool googleFailed = false)
     {
+        if (googleFailed) ModelState.AddModelError("", "Google sign-in was cancelled or failed. Please try again.");
         return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
 
@@ -114,6 +117,74 @@ public class AccountController : Controller
         }
 
         return RedirectToAction("Index", "Home");
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Google(string? returnUrl)
+    {
+        if (!(await _signIn.GetExternalAuthenticationSchemesAsync()).Any(p => p.Name == "Google"))
+            return NotFound();
+
+        var linkId = _users.GetUserId(User);
+        var callback = Url.Action(nameof(GoogleCallback), new { returnUrl, linking = linkId != null });
+        return Challenge(_signIn.ConfigureExternalAuthenticationProperties("Google", callback, linkId), "Google");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GoogleCallback(string? returnUrl, bool linking = false)
+    {
+        var current = await _users.GetUserAsync(User);
+        if (linking != (current != null)) return BadRequest();
+        var info = await _signIn.GetExternalLoginInfoAsync(current?.Id);
+        await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+        var email = info?.Principal.FindFirstValue(ClaimTypes.Email);
+        if (info == null || info.LoginProvider != "Google" || string.IsNullOrWhiteSpace(email) ||
+            email.Length > 100 || !info.Principal.HasClaim("google_verified", "true"))
+            return RedirectToAction(nameof(Login), new { googleFailed = true });
+
+        if (current != null)
+        {
+            var linked = string.Equals(current.Email, email, StringComparison.OrdinalIgnoreCase)
+                && (await _users.AddLoginAsync(current, info)).Succeeded;
+            TempData["GoogleStatus"] = linked ? "Google account connected." :
+                "Use the Google account with your registered email. It may already be connected.";
+            return RedirectToAction("Mine", "Places");
+        }
+
+        if (await _users.FindByLoginAsync(info.LoginProvider, info.ProviderKey) == null)
+        {
+            // Matching email alone never grants access to an existing password account.
+            if (await _users.FindByEmailAsync(email) != null || await _legacyUsers.FindByEmailAsync(email) != null)
+            {
+                TempData["GoogleStatus"] = "Sign in with your password first, then connect Google from My places.";
+                return RedirectToAction(nameof(Login));
+            }
+            var name = info.Principal.FindFirstValue(ClaimTypes.Name)?.Trim();
+            var account = new ApplicationUser
+            {
+                UserName = "member_" + Guid.NewGuid().ToString("N")[..12],
+                FullName = string.IsNullOrWhiteSpace(name) ? "Member" : name[..Math.Min(name.Length,100)],
+                Email = email, EmailConfirmed = true
+            };
+            if (!(await _users.CreateAsync(account)).Succeeded)
+                return RedirectToAction(nameof(Login), new { googleFailed = true });
+            try
+            {
+                if (!(await _users.AddLoginAsync(account, info)).Succeeded)
+                    throw new InvalidOperationException("Provider link failed.");
+                account.LegacyUserId = await _legacyUsers.CreateAsync(account.FullName, account.UserName, email);
+                if (!(await _users.UpdateAsync(account)).Succeeded)
+                    throw new InvalidOperationException("Member link failed.");
+            }
+            catch
+            {
+                await _users.DeleteAsync(account);
+                return RedirectToAction(nameof(Login), new { googleFailed = true });
+            }
+        }
+        var result = await _signIn.ExternalLoginSignInAsync(info.LoginProvider, info.ProviderKey, false);
+        if (!result.Succeeded) return RedirectToAction(nameof(Login), new { googleFailed = true });
+        return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl!) : RedirectToAction("Index", "Home");
     }
 
     [HttpPost, Authorize, ValidateAntiForgeryToken]

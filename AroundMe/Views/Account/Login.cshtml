@@ -1,22 +1,22 @@
 @model AroundMe.ViewModels.LoginViewModel
 @{ ViewData["Title"] = "Welcome back"; }
 <section class="auth-shell">
-    <aside class="auth-visual"><img src="@Url.Content("~/images/auth.jpg")" data-photo="auth" alt="Inviting café seating" /><div class="photo-overlay"><span class="eyebrow">EXPLORE TOGETHER</span><strong>Good places.<br />Better company.</strong><small>Illustrative photo</small></div></aside>
+    <aside class="auth-visual"><img src="@Url.Content("~/images/auth.jpg")" data-photo="auth" alt="Inviting café seating" /></aside>
     <div class="form-card auth-card mx-auto">
-    <div class="eyebrow">YOUR ACCOUNT</div>
     <h1>Welcome back</h1>
-    <p class="text-muted mb-4">Sign in to continue exploring.</p>
+    <p class="text-muted mb-4">Sign in to manage your places and saved recommendations.</p>
+    <partial name="_Google" />
     <form asp-action="Login" method="post">
         <div asp-validation-summary="ModelOnly" class="text-danger"></div>
         <input asp-for="ReturnUrl" type="hidden" />
         <div class="mb-3">
             <label asp-for="Email" class="form-label">Email</label>
-            <input asp-for="Email" class="form-control" />
+            <input asp-for="Email" autocomplete="email" class="form-control" />
             <span asp-validation-for="Email" class="text-danger"></span>
         </div>
         <div class="mb-3">
             <label asp-for="Password" class="form-label">Password</label>
-            <input asp-for="Password" type="password" class="form-control" />
+            <input asp-for="Password" type="password" autocomplete="current-password" class="form-control" />
             <span asp-validation-for="Password" class="text-danger"></span>
         </div>
         <button type="submit" class="btn btn-success w-100">Sign in</button>

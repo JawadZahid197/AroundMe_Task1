@@ -16,13 +16,12 @@ public class HomeService
         _stats = stats;
     }
 
-    public async Task<HomeViewModel> GetHomeAsync(string? search, int categoryId)
+    public async Task<HomeViewModel> GetHomeAsync(int categoryId)
     {
         return new HomeViewModel
         {
-            Search = search,
             CategoryId = categoryId,
-            Places = await _places.SearchAsync(search, categoryId),
+            Places = await _places.ByCategoryAsync(categoryId),
             Categories = await _categories.GetAllAsync(),
             TotalPlaces = await _stats.CountPlacesAsync(),
             TotalUsers = await _stats.CountUsersAsync()

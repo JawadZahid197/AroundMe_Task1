@@ -1,48 +1,23 @@
-// D3 AJAX: $.get updates only the cards instead of refreshing the whole page.
-$(function () {
-    const $form = $("#search-form");
-    const $results = $("#place-results");
-    const $status = $("#search-status");
-
-    function updatePlaces(search, categoryId) {
-        $status.text("Loading places...");
-
-        $.ajax({
-            url: "/Home/SearchResults",
-            type: "GET",
-            data: { search: search, categoryId: categoryId },
-            success: function (html) {
-                $results.html(html);
-                $status.text("Results updated.");
-            },
-            error: function () {
-                $status.text("Could not load places. Please try again.");
-            }
-        });
+const categories = document.querySelector('.categories');
+const results = document.getElementById('place-results');
+let pending;
+categories.addEventListener('click', async event => {
+    const link = event.target.closest('a');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    pending?.abort();
+    pending = new AbortController();
+    const url = new URL(link.href);
+    results.setAttribute('aria-busy','true');
+    try {
+        const response = await fetch(categories.dataset.endpoint + url.search, {signal:pending.signal});
+        if (!response.ok) throw Error();
+        results.innerHTML = await response.text();
+        for (const item of categories.querySelectorAll('a'))
+            item.setAttribute('aria-current',item === link ? 'page' : 'false');
+        history.replaceState(null,'',url);
+        results.removeAttribute('aria-busy');
+    } catch (error) {
+        if (error.name !== 'AbortError') location.assign(url);
     }
-
-    $form.on("submit", function (event) {
-        event.preventDefault();
-        const search = $form.find("input[name='Search']").val();
-        const categoryId = $form.find("input[name='CategoryId']").val() || 0;
-        updatePlaces(search, categoryId);
-    });
-
-    $(".ajax-category").on("click", function (event) {
-        event.preventDefault();
-        $(".ajax-category").removeClass("active");
-        $(this).addClass("active");
-
-        const link = new URL(this.href);
-        const categoryId = link.searchParams.get("categoryId") || 0;
-        const search = $form.find("input[name='Search']").val();
-
-        let $categoryInput = $form.find("input[name='CategoryId']");
-        if (!$categoryInput.length) {
-            $categoryInput = $("<input>", { type: "hidden", name: "CategoryId" });
-            $form.append($categoryInput);
-        }
-        $categoryInput.val(categoryId);
-        updatePlaces(search, categoryId);
-    });
 });

@@ -363,3 +363,5 @@ MigrationBackup/
 FodyWeavers.xsd
 /AroundMe/wwwroot/Uploads/
 /artifacts/
+
+**/appsettings.Production.json

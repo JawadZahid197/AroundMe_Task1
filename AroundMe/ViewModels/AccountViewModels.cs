@@ -16,7 +16,9 @@ public class RegisterViewModel
     [StringLength(100)]
     public string? City { get; set; }
 
-    [Required, MinLength(6), DataType(DataType.Password)]
+    [Required, StringLength(128, MinimumLength = 12), DataType(DataType.Password)]
+    [RegularExpression(@"^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[!-/:-@\[-`{-~]).+$",
+        ErrorMessage = "Include an uppercase letter, a lowercase letter, a number and a symbol.")]
     public string Password { get; set; } = "";
 
     [Compare(nameof(Password)), DataType(DataType.Password)]

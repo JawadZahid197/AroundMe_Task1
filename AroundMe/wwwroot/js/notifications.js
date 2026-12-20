@@ -4,10 +4,13 @@ if (window.signalR) {
         .withAutomaticReconnect()
         .build();
 
+    let hide;
     for (const [event, label] of Object.entries({PlaceAdded:"New place", PlaceUpdated:"Place updated", PlaceDeleted:"Place removed"})) connection.on(event, function (name) {
         const notification = document.getElementById("place-notification");
         notification.textContent = label + ": " + name;
         notification.classList.remove("d-none");
+        clearTimeout(hide);
+        hide = setTimeout(() => notification.classList.add("d-none"), 6500);
     });
 
     async function connect() {

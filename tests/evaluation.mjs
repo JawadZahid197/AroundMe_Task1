@@ -40,10 +40,27 @@ async function register(c,n){
 let hub;
 try{
     const home=await anon('/');
-    assert.match(home,/search-form/);
+    assert.doesNotMatch(home,/search-form/);
     await anon('/Places/Create',null,302);
+    const login=await anon('/Account/Login');
+    if(login.includes("Continue with Google")){
+        const challenge=new URL(await anon('/Account/Google',{}));
+        assert.equal(challenge.origin,'https://accounts.google.com');
+        assert.equal(challenge.searchParams.get('redirect_uri'),base+'/signin-google');
+        assert.ok(challenge.searchParams.get('state'));
+        console.log('PASS Google challenge and redirect URI (no provider login)');
+    } else {
+        await anon('/Account/Google',{},404);
+        console.log('PASS Google disabled without credentials');
+    }
     await anon('/lib/signalr/signalr.min.js');
     const cat=home.match(/categoryId=(\d+)/i)[1];
+    await a('/Account/Register');
+    for(const weak of ['Short1!','alllowercase123!','ALLUPPERCASE123!','MissingDigit!','MissingSymbol123','WhitespaceOnly1 ']){
+        const rejected=await a('/Account/Register',{Username:prefix+1,FullName:prefix,Email:email(1),Password:weak,ConfirmPassword:weak},200);
+        assert.match(rejected,/field-validation-error/);
+    }
+    console.log('PASS password length and required character classes');
     await register(a,1);
     await register(b,2);
     assert.match(sql("select City from AroundMeIdentityDB.dbo.AspNetUsers where Email='"+email(1)+"'"),/Lahore/);
@@ -70,7 +87,7 @@ try{
     const img=page.match(/src="(\/Uploads\/[^"]+)"/)[1];
     await anon(img);
     assert.match(await a('/'),/Recently viewed/);
-    assert.ok((await anon('/Home/SearchResults?search='+prefix+'&categoryId='+cat)).includes(prefix));
+    assert.ok((await anon('/Home/CategoryResults?categoryId='+cat)).includes(prefix));
     console.log('PASS validation, create, photo, details, session, AJAX, SignalR');
     const edit='/Places/Edit/'+id, del='/Places/Delete/'+id, toggle='/Places/Toggle/'+id, comment='/Places/Comment/'+id;
     assert.doesNotMatch(await b(details),/Edit place/);

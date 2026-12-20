@@ -33,15 +33,41 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
-    options.Password.RequiredLength = 6;
-    options.Password.RequireDigit = false;
-    options.Password.RequireUppercase = false;
-    options.Password.RequireLowercase = false;
-    options.Password.RequireNonAlphanumeric = false;
+    options.Password.RequiredLength = 12;
+    options.Password.RequireDigit = true;
+    options.Password.RequireUppercase = true;
+    options.Password.RequireLowercase = true;
+    options.Password.RequireNonAlphanumeric = true;
     options.User.RequireUniqueEmail = true;
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
+
+var google = builder.Configuration.GetSection("Authentication:Google");
+if (!string.IsNullOrWhiteSpace(google["ClientId"]) && !string.IsNullOrWhiteSpace(google["ClientSecret"]))
+{
+    builder.Services.AddAuthentication().AddGoogle(options =>
+    {
+        options.ClientId = google["ClientId"]!;
+        options.ClientSecret = google["ClientSecret"]!;
+        options.SignInScheme = IdentityConstants.ExternalScheme;
+        options.Events.OnCreatingTicket = context =>
+        {
+            var profile = context.User;
+            if ((profile.TryGetProperty("verified_email", out var verified) ||
+                 profile.TryGetProperty("email_verified", out verified)) &&
+                 verified.ValueKind == System.Text.Json.JsonValueKind.True)
+                context.Identity!.AddClaim(new System.Security.Claims.Claim("google_verified", "true"));
+            return Task.CompletedTask;
+        };
+        options.Events.OnRemoteFailure = context =>
+        {
+            context.HandleResponse();
+            context.Response.Redirect("/Account/Login?googleFailed=true");
+            return Task.CompletedTask;
+        };
+    });
+}
 
 builder.Services.ConfigureApplicationCookie(options =>
 {

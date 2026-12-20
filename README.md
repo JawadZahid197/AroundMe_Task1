@@ -5,8 +5,8 @@ AroundMe lets visitors discover local recommendations and lets members share, di
 ## Evaluation walkthrough
 
 1. Open [the static prototype](D1/index.html) for the standalone Bootstrap home, login and signup pages. The following steps use the live MVC application.
-2. Open the IIS site in two browser profiles. Search for a neighborhood and select a category. The result cards change through AJAX. Open a place and return home to see Recently viewed.
-3. Register in one profile with a unique username and email, a full name and an optional city. Guests can browse. Signed-in members have My places and Share a Place. The project has one member type. Ownership determines edit and delete access.
+2. Open the IIS site in two browser profiles. Choose a category. The result cards change through AJAX. Open a place and return home to see Recently viewed.
+3. Register in one profile with a unique username and email, a full name and an optional city. Use 12–128 characters including an uppercase letter, a lowercase letter, a digit and a symbol. Guests can browse. Signed-in members have My places and Share a Place. The project has one member type. Ownership determines edit and delete access.
 4. Post a place with a category, description and location. Optionally upload a JPEG, PNG or WebP up to 5 MB. Watch the other window for a SignalR notification. Edit the post, replace or remove the photo, then return to My places.
 5. Register a different member in the second profile. Like and save the place, find it under My places, and add, edit and delete a comment. Only the author can change a comment. Only the place owner can edit or delete the place.
 6. Sign out to clear recent history. Sign back in to see saved places. Delete the test place as its owner. Its comments, likes and bookmarks are removed in the same SQL transaction.
@@ -44,3 +44,11 @@ This single-instance HTTP deployment is for local coursework. Use HTTPS before e
 - The integration test requires Node.js 22+, sqlcmd and permission to clean up its own temporary records in the two demo databases. Run `node tests/evaluation.mjs --iis` on the configured IIS computer. For LocalDB start the app with `dotnet run --project AroundMe --no-launch-profile --urls http://127.0.0.1:5187` and run `node tests/evaluation.mjs` in another terminal. Use only the matching local demo databases.
 - The test registers two temporary accounts, checks authorization, validates input and photos, verifies real-time delivery through SignalR long polling, exercises place and comment CRUD, saves and likes, and checks logout and session clearing. It removes the temporary records in a finally block.
 - Earlier milestone notes are historical. Azure deployment is outside the final requirements.
+
+## Google sign-in
+
+Create a **Web application** OAuth client in [Google Cloud](https://console.cloud.google.com/auth/clients). Configure the consent screen and add your evaluation accounts as test users if the app is in testing. Register the exact redirect URI `http://localhost:8080/signin-google` for IIS. Use localhost for this local demo. For other hosts use HTTPS.
+
+From the extracted project root on the IIS computer run `.\Configure-Google.ps1` in PowerShell. It prompts for the client ID and secret, creates a restricted production settings file outside the source tree and restarts the site. Keep that file and backups containing it private. For Visual Studio, register `https://localhost:7243/signin-google` and use Manage User Secrets with keys `Authentication:Google:ClientId` and `Authentication:Google:ClientSecret`. Run the HTTPS launch profile. See [Microsoft's setup guide](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/social/google-logins?view=aspnetcore-10.0).
+
+The Google button appears when both settings exist. First-time Google members receive a generated public username. Existing members must sign in with their password and connect the matching Google account from My places. A matching email alone does not authorize account access.
