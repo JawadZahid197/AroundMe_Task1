@@ -6,8 +6,6 @@
 <ImplicitUsings>enable</ImplicitUsings>
 </PropertyGroup>
 <ItemGroup>
-<Content Update="appsettings.Mail.json" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
-<Content Remove="App_Data/**" />
 <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.16" />
 <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
 <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />

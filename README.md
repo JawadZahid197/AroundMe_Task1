@@ -6,7 +6,7 @@ AroundMe lets visitors discover local recommendations and lets members share, di
 
 1. Open [the static prototype](D1/index.html) for the standalone Bootstrap home, login and signup pages. The following steps use the live MVC application.
 2. Open the IIS site in two browser profiles. Choose a category. The result cards change through AJAX. Open a place and return home to see Recently viewed.
-3. Request an email code first (see Email signup below). Enter the six digits, then choose a unique username, full name and optional city. Use 12–128 characters including an uppercase letter, a lowercase letter, a digit and a symbol. Guests can browse. Signed-in members have My places and Share a Place. The project has one member type. Ownership determines edit and delete access.
+3. Register in one profile with a unique username and email, a full name and an optional city. Use 12–128 characters including an uppercase letter, a lowercase letter, a digit and a symbol. Guests can browse. Signed-in members have My places and Share a Place. The project has one member type. Ownership determines edit and delete access.
 4. Post a place with a category, description and location. Optionally upload a JPEG, PNG or WebP up to 5 MB. Watch the other homepage for a SignalR notification and an automatic feed update. Select All places to see posts in every category. Edit the post, replace or remove the photo, then return to My places.
 5. Register a different member in the second profile. Like and save the place, find it under My places, and add, edit and delete a comment. Only the author can change a comment. Only the place owner can edit or delete the place.
 6. Sign out to clear recent history. Sign back in to see saved places. Delete the test place as its owner. Its comments, likes and bookmarks are removed in the same SQL transaction.
@@ -41,19 +41,9 @@ This single-instance HTTP deployment is for local coursework. Use HTTPS before e
 
 - MVC controllers and Razor views use ASP.NET Core Identity with EF Core, FullName, City and LegacyUserId. State-changing forms use anti-forgery tokens.
 - Program.cs registers interfaces and repositories through dependency injection. Dapper handles place queries, owner-scoped changes and community interactions. Popular places use a two-minute memory cache with invalidation on updates.
-- The integration test requires Node.js 22+, sqlcmd and permission to clean up its own temporary records in the two demo databases. Run `node tests/evaluation.mjs --iis` on the configured IIS computer. For LocalDB use Development preview mode. From the solution root start the app with `$env:ASPNETCORE_ENVIRONMENT="Development"; dotnet run --project AroundMe --no-launch-profile --urls http://127.0.0.1:5187` and run `node tests/evaluation.mjs` in another terminal. Use only the matching local demo databases.
+- The integration test requires Node.js 22+, sqlcmd and permission to clean up its own temporary records in the two demo databases. Run `node tests/evaluation.mjs --iis` on the configured IIS computer. For LocalDB start the app with `dotnet run --project AroundMe --no-launch-profile --urls http://127.0.0.1:5187` and run `node tests/evaluation.mjs` in another terminal. Use only the matching local demo databases.
 - The test registers two temporary accounts, checks authorization, validates input and photos, verifies real-time delivery through SignalR long polling, exercises place and comment CRUD, saves and likes, and checks logout and session clearing. It removes the temporary records in a finally block.
 - Earlier milestone notes are historical. Azure deployment is outside the final requirements.
-
-## Email signup
-
-New password accounts require a six-digit code before profile creation. Only the latest code works. It expires after ten minutes or five incorrect guesses. Wait 60 seconds between sends. Up to ten send requests per IP are allowed every ten minutes. After verification, finish registration within 15 minutes. Codes and verification sessions are held in memory on one server and expire on restart. Existing accounts keep their sign-in access.
-
-**Local preview** is for demonstration only. It does not prove control of a real inbox. On this IIS host open the newest matching text file under `C:\AroundMePublished\App_Data\MailPreview` locally. Visual Studio Development uses `AroundMe/App_Data/MailPreview`. Enter the six-digit code in the browser. Preview files contain email addresses and codes. Keep them private and delete them after the demonstration. The automated tests require preview mode and remove their own preview files. Do not enable preview on a public server.
-
-**Real email** requires a sending mailbox. On the configured IIS machine open PowerShell in the extracted solution folder and run `.\Configure-Mail.ps1` for Gmail, or `.\Configure-Mail.ps1 -HostName smtp.example.com -Port 587` for a different STARTTLS provider. Enter the sender address, SMTP username and app password locally. For Gmail, enable two-step verification and use an [app password](https://support.google.com/accounts/answer/185833) if available. The script creates or updates a private appsettings.Mail.json in the IIS deployment and checks that preview mode is off. Request a code at /Account/Register and confirm receipt to verify delivery. Protect the settings file and backups. Never commit credentials.
-
-On another host supply Mail__Host, Mail__Port, Mail__From, Mail__User and Mail__Password via secret configuration. Without a provider or explicit preview mode, email signup remains disabled. Use HTTPS for any non-local deployment.
 
 ## Google sign-in
 
