@@ -3,7 +3,7 @@
 <section class="directory">
     <div class="directory-heading">
         <h1>Local places</h1>
-        <span>@Model.TotalPlaces places · @Model.TotalUsers members</span>
+        <span>@Model.TotalPlaces @(Model.TotalPlaces == 1 ? "place" : "places") · @Model.TotalUsers @(Model.TotalUsers == 1 ? "member" : "members")</span>
     </div>
     <nav class="categories" aria-label="Filter by category" data-endpoint="@Url.Action("CategoryResults")">
         <a asp-action="Index" aria-current="@(Model.CategoryId == 0 ? "page" : "false")">All places</a>

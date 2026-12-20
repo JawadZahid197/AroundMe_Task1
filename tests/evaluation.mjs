@@ -82,6 +82,10 @@ try{
     const details=await a('/Places/Create',{...form,Photo:photo});
     assert.ok((await event).includes(prefix),'SignalR delivery');
     const id=details.split('/').at(-1);
+    const secondHome=await b('/');
+    assert.ok(secondHome.includes(details) && secondHome.includes(prefix+'1'));
+    assert.ok((await anon('/')).includes(details));
+    console.log('PASS another member and a guest see the new post on their homepages');
     const page=await a(details);
     assert.match(page,/Edit place/);
     const img=page.match(/src="(\/Uploads\/[^"]+)"/)[1];
@@ -126,6 +130,8 @@ try{
     await a(details);
     await a(del,{});
     await b(details,null,404);
+    assert.ok(!(await b('/')).includes('href="'+details+'"'));
+    console.log('PASS deleted post disappears from the second homepage');
     assert.ok(!(await b('/Places/Mine')).includes(prefix+'1'));
     console.log('PASS logout, session clearing, login, delete with dependent records');
 }finally{
