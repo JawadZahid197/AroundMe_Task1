@@ -8,21 +8,62 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace AroundMe.Controllers;
 
-[Authorize]
-public class PlacesController : Controller
+[Authorize, AutoValidateAntiforgeryToken]
+public class PlacesController(IPlaceRepository places, ICategoryRepository categories,
+    UserManager<ApplicationUser> users, IWebHostEnvironment environment,
+    ILogger<PlacesController> logger) : Controller
 {
-    private readonly IPlaceRepository _places;
-    private readonly ICategoryRepository _categories;
-    private readonly UserManager<ApplicationUser> _users;
-    private readonly IWebHostEnvironment _environment;
+    private async Task<int?> ViewerAsync() => (await users.GetUserAsync(User))?.LegacyUserId;
 
-    public PlacesController(IPlaceRepository places, ICategoryRepository categories,
-        UserManager<ApplicationUser> users, IWebHostEnvironment environment)
+    [HttpGet, AllowAnonymous]
+    public async Task<IActionResult> Details(int id)
     {
-        _places = places;
-        _categories = categories;
-        _users = users;
-        _environment = environment;
+        var details = await places.DetailsAsync(id, await ViewerAsync());
+        return details is null ? NotFound() : View(details);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Saved()
+    {
+        if (await ViewerAsync() is not int user) return Forbid();
+        return View(new HomeViewModel { Places = await places.SavedAsync(user) });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> React(int id, bool bookmark, bool enabled)
+    {
+        if (await ViewerAsync() is not int user) return Forbid();
+        await places.ReactAsync(id, user, bookmark, enabled);
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Comment(int id, string? body)
+    {
+        if (await ViewerAsync() is not int user) return Forbid();
+        if (body?.Trim() is not { Length: > 0 and <= 500 } text)
+            TempData["CommentError"] = "Write a comment between 1 and 500 characters.";
+        else
+            await places.CommentAsync(id, user, text);
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> RemoveComment(int id, int commentId)
+    {
+        if (await ViewerAsync() is not int user) return Forbid();
+        await places.RemoveCommentAsync(id, user, commentId);
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Delete(int id)
+    {
+        if (await ViewerAsync() is not int user) return Forbid();
+        var details = await places.DetailsAsync(id, user);
+        if (details?.Place.UserId != user || !await places.DeleteAsync(id, user)) return NotFound();
+        RemovePhoto(details.Place.ImagePath);
+        return RedirectToAction("Index", "Home");
     }
 
     [HttpGet]
@@ -33,58 +74,99 @@ public class PlacesController : Controller
         return View(model);
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    [RequestSizeLimit(6 * 1024 * 1024)]
-    public async Task<IActionResult> Create(PlaceCreateViewModel model)
+    [HttpGet]
+    public async Task<IActionResult> Edit(int id)
     {
+        if (await ViewerAsync() is not int user) return Forbid();
+        var place = (await places.DetailsAsync(id, user))?.Place;
+        if (place?.UserId != user) return NotFound();
+        var model = new PlaceCreateViewModel
+        {
+            PlaceName = place.PlaceName, Description = place.Description,
+            CategoryId = place.CategoryId, Location = place.Location
+        };
         await FillCategoriesAsync(model);
-        var user = await _users.GetUserAsync(User);
+        return View("Create", model);
+    }
 
-        if (user?.LegacyUserId == null)
+    [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
+    public Task<IActionResult> Create(PlaceCreateViewModel model) => SaveAsync(null, model);
+
+    [HttpPost, RequestSizeLimit(6 * 1024 * 1024)]
+    public Task<IActionResult> Edit(int id, PlaceCreateViewModel model) => SaveAsync(id, model);
+
+    private async Task<IActionResult> SaveAsync(int? id, PlaceCreateViewModel model)
+    {
+        if (await ViewerAsync() is not int user) return Forbid();
+        var old = id.HasValue ? (await places.DetailsAsync(id.Value, user))?.Place : null;
+        if (id.HasValue && old?.UserId != user) return NotFound();
+        await FillCategoriesAsync(model);
+        if (!model.Categories.Any(c => c.Value == model.CategoryId?.ToString()))
+            ModelState.AddModelError(nameof(model.CategoryId), "Select a valid category.");
+
+        var photo = model.Photo;
+        var extension = photo is null ? null : Path.GetExtension(photo.FileName).ToLowerInvariant();
+        if (photo != null && (photo.Length is < 12 or > 5242880 || !await MatchesAsync(photo, extension)))
+            ModelState.AddModelError(nameof(model.Photo), "Choose a JPG, PNG or WebP image up to 5 MB.");
+        if (!ModelState.IsValid) return View("Create", model);
+
+        string? path = null;
+        try
         {
-            return Challenge();
-        }
-
-        if (model.Photo != null && model.Photo.Length > 0)
-        {
-            var extension = Path.GetExtension(model.Photo.FileName).ToLowerInvariant();
-            var allowed = new[] { ".jpg", ".jpeg", ".png", ".webp" };
-
-            if (!allowed.Contains(extension) || model.Photo.Length > 5 * 1024 * 1024)
+            if (photo != null)
             {
-                ModelState.AddModelError(nameof(model.Photo), "Use JPG, PNG or WEBP up to 5 MB.");
+                Directory.CreateDirectory(Path.Combine(environment.WebRootPath, "Uploads"));
+                path = $"Uploads/{Guid.NewGuid():N}{extension}";
+                await using var file = System.IO.File.Create(Path.Combine(environment.WebRootPath, path));
+                await photo.CopyToAsync(file);
             }
+            if (id.HasValue)
+            {
+                if (!await places.EditAsync(id.Value, user, model, path))
+                {
+                    RemovePhoto(path);
+                    return NotFound();
+                }
+            }
+            else id = await places.AddAsync(user, model, path);
         }
-
-        if (!ModelState.IsValid)
+        catch
         {
-            return View(model);
+            RemovePhoto(path);
+            throw;
         }
+        if (path != null) RemovePhoto(old?.ImagePath);
+        return RedirectToAction(nameof(Details), new { id });
+    }
 
-        string? imagePath = null;
-        if (model.Photo != null && model.Photo.Length > 0)
+    private static async Task<bool> MatchesAsync(IFormFile photo, string? extension)
+    {
+        using var stream = photo.OpenReadStream();
+        var bytes = new byte[12];
+        await stream.ReadExactlyAsync(bytes);
+        return extension switch
         {
-            var extension = Path.GetExtension(model.Photo.FileName).ToLowerInvariant();
-            var folder = Path.Combine(_environment.WebRootPath, "Uploads");
-            Directory.CreateDirectory(folder);
-            var fileName = Guid.NewGuid().ToString("N") + extension;
-            await using var stream = System.IO.File.Create(Path.Combine(folder, fileName));
-            await model.Photo.CopyToAsync(stream);
-            imagePath = "Uploads/" + fileName;
-        }
+            ".jpg" or ".jpeg" => bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255,
+            ".png" => bytes.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+            ".webp" => bytes.AsSpan().StartsWith("RIFF"u8) && bytes.AsSpan(8).SequenceEqual("WEBP"u8),
+            _ => false
+        };
+    }
 
-        await _places.AddAsync(user.LegacyUserId.Value, model, imagePath);
-        return RedirectToAction("Index", "Home");
+    private void RemovePhoto(string? path)
+    {
+        if (path is null || path != "Uploads/" + Path.GetFileName(path) ||
+            !Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out _)) return;
+        try { System.IO.File.Delete(Path.Combine(environment.WebRootPath, path)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger.LogWarning(ex, "Could not remove old place photo {Photo}", path);
+        }
     }
 
     private async Task FillCategoriesAsync(PlaceCreateViewModel model)
     {
-        var categories = await _categories.GetAllAsync();
-        model.Categories = categories.Select(category => new SelectListItem
-        {
-            Text = category.CategoryName,
-            Value = category.CategoryId.ToString()
-        }).ToList();
+        model.Categories = (await categories.GetAllAsync())
+            .Select(c => new SelectListItem(c.CategoryName, c.CategoryId.ToString())).ToList();
     }
 }

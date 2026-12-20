@@ -37,7 +37,7 @@ public class AccountController : Controller
 
         if (await _legacyUsers.FindByEmailAsync(model.Email.Trim()) != null)
         {
-            ModelState.AddModelError("", "This email already exists in the D1 database.");
+            ModelState.AddModelError("", "This email is already registered.");
             return View(model);
         }
 
@@ -61,18 +61,18 @@ public class AccountController : Controller
 
         try
         {
-            user.LegacyUserId = await _legacyUsers.CreateAsync(user.FullName,
-                user.UserName!, user.Email!);
-            var update = await _users.UpdateAsync(user);
-            if (!update.Succeeded)
+            await _legacyUsers.CreateAsync(user.FullName, user.UserName!, user.Email!, async id =>
             {
-                throw new InvalidOperationException("Could not link the legacy profile.");
-            }
+                user.LegacyUserId = id;
+                var update = await _users.UpdateAsync(user);
+                if (!update.Succeeded)
+                    throw new InvalidOperationException("Could not link the legacy profile.");
+            });
         }
         catch (Exception)
         {
             await _users.DeleteAsync(user);
-            ModelState.AddModelError("", "Could not create the linked profile. Check the database.");
+            ModelState.AddModelError("", "Registration failed. Try another username or contact support.");
             return View(model);
         }
 
@@ -123,3 +123,4 @@ public class AccountController : Controller
         return RedirectToAction("Index", "Home");
     }
 }
+

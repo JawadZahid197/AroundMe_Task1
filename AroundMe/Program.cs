@@ -10,7 +10,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("IdentityDB")));
+    {
+        if (builder.Configuration.GetValue<bool>("UseSqlite"))
+            options.UseSqlite("Data Source=App_Data/identity.db");
+        else
+            options.UseSqlServer(builder.Configuration.GetConnectionString("IdentityDB"));
+    });
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -52,12 +57,10 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// First-time setup only. Existing databases require the D3 SQL migration
-// to add City; EnsureCreated does not update an existing table.
-using (var scope = app.Services.CreateScope())
+if (app.Configuration.GetValue("InitializeDatabase", true))
 {
-    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    using var scope = app.Services.CreateScope();
+    await DatabaseSetup.InitializeAsync(scope.ServiceProvider);
 }
 
 app.MapControllerRoute(
@@ -65,3 +68,4 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
+

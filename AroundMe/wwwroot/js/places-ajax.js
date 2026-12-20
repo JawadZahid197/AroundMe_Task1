@@ -1,21 +1,24 @@
-// D3 AJAX: $.get updates only the cards instead of refreshing the whole page.
+// D3 AJAX: $.ajax updates only the cards instead of refreshing the whole page.
 $(function () {
     const $form = $("#search-form");
     const $results = $("#place-results");
     const $status = $("#search-status");
 
+    let pending;
     function updatePlaces(search, categoryId) {
         $status.text("Loading places...");
 
-        $.ajax({
-            url: "/Home/SearchResults",
+        if (pending) pending.abort();
+        pending = $.ajax({
+            url: $form.data("results"),
             type: "GET",
             data: { search: search, categoryId: categoryId },
             success: function (html) {
                 $results.html(html);
                 $status.text("Results updated without reloading the page.");
             },
-            error: function () {
+            error: function (_, state) {
+                if (state === "abort") return;
                 $status.text("Could not load places. Please try again.");
             }
         });
@@ -46,3 +49,4 @@ $(function () {
         updatePlaces(search, categoryId);
     });
 });
+

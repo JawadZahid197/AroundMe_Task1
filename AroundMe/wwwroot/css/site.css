@@ -237,3 +237,21 @@ footer {
         border-color: #17564a;
         transform: translateY(-2px);
     }
+
+.navbar span, .place-card { overflow-wrap: anywhere; }
+.hero { background: linear-gradient(130deg, #104d40, #19725c); }
+@media (max-width: 576px) {
+    .navbar .container { justify-content: center; gap: .75rem; }
+    .navbar .ms-auto { margin: auto; justify-content: center; }
+    .navbar span { display: none; }
+    .navbar .btn { font-size: .9rem; padding: .45rem .7rem; }
+    .hero { padding: 2.5rem 1rem; }
+    .search-box .input-group { display: grid; gap: .5rem; }
+    .search-box .input-group > .form-control,
+    .search-box .input-group > .btn { width: 100%; border-radius: 12px !important; margin: 0; }
+    .form-card { padding: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .place-card, .form-card { animation: none; opacity: 1; }
+    .place-card:hover, .place-card:hover img, .chip:hover { transform: none; }
+}

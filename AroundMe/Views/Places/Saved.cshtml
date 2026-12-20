@@ -1,0 +1,12 @@
+@model AroundMe.ViewModels.HomeViewModel
+@{ ViewData["Title"] = "Saved places"; }
+<h1 class="mb-4">Saved places</h1>
+@if (Model.Places.Count == 0)
+{
+    <p>Open a place and select “Save place” to keep it here.</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-success">Explore places</a>
+}
+else
+{
+    <partial name="~/Views/Home/_PlaceResults.cshtml" model="Model" />
+}

@@ -10,7 +10,7 @@ public class RegisterViewModel
     [Required, StringLength(80)]
     public string Username { get; set; } = "";
 
-    [Required, EmailAddress]
+    [Required, EmailAddress, StringLength(256)]
     public string Email { get; set; } = "";
 
     [StringLength(100)]
@@ -25,7 +25,7 @@ public class RegisterViewModel
 
 public class LoginViewModel
 {
-    [Required, EmailAddress]
+    [Required, EmailAddress, StringLength(256)]
     public string Email { get; set; } = "";
 
     [Required, DataType(DataType.Password)]
@@ -33,3 +33,4 @@ public class LoginViewModel
 
     public string? ReturnUrl { get; set; }
 }
+

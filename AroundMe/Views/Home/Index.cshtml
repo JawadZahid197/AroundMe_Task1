@@ -13,7 +13,7 @@
         _ => "📍"
     };
 
-    string Short(string text) => text.Length > 90 ? text.Substring(0, 90) + "..." : text;
+
 }
 
 <!-- HERO -->
@@ -21,9 +21,9 @@
     <h1 class="display-5 fw-bold">Discover places around you</h1>
     <p class="lead mb-4">Cafes, study spots, parks and hidden gems, recommended by people nearby.</p>
 
-    <form method="get" class="search-box mx-auto" id="search-form" asp-controller="Home" asp-action="Index">
+    <form method="get" class="search-box mx-auto" id="search-form" data-results="@Url.Action("SearchResults", "Home")" asp-controller="Home" asp-action="Index">
         <div class="input-group input-group-lg">
-            <input type="text" name="Search" value="@Model.Search" class="form-control" placeholder="Search a place, area or keyword..." />
+            <input type="text" name="Search" aria-label="Search places" maxlength="250" value="@Model.Search" class="form-control" placeholder="Search a place, area or keyword..." />
             @if (Model.CategoryId != 0)
             {
                 <input type="hidden" name="CategoryId" value="@Model.CategoryId" />
@@ -88,3 +88,4 @@
 @section Scripts {
     <script src="~/js/places-ajax.js" asp-append-version="true"></script>
 }
+

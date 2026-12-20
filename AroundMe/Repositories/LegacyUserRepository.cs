@@ -3,37 +3,29 @@ using Dapper;
 
 namespace AroundMe.Repositories;
 
-// The original D1 Places table uses integer UserId values.
-// Identity login credentials stay in AspNetUsers, not in this table.
-public class LegacyUserRepository : ILegacyUserRepository
+public class LegacyUserRepository(SqlConnectionFactory factory) : ILegacyUserRepository
 {
-    private readonly SqlConnectionFactory _factory;
-
-    public LegacyUserRepository(SqlConnectionFactory factory)
-    {
-        _factory = factory;
-    }
-
     public async Task<int?> FindByEmailAsync(string email)
     {
-        using var connection = _factory.CreateConnection();
-        return await connection.QueryFirstOrDefaultAsync<int?>(
-            "SELECT UserId FROM Users WHERE Email = @Email", new { Email = email });
+        using var db = factory.CreateConnection();
+        return await db.QueryFirstOrDefaultAsync<int?>(
+            "SELECT UserId FROM Users WHERE Email=@Email", new { Email = email });
     }
 
-    public async Task<int> CreateAsync(string fullName, string username, string email)
+    public async Task CreateAsync(string fullName, string username, string email, Func<int,Task> link)
     {
-        const string sql = @"INSERT INTO Users (FullName, Username, Email, PasswordHash)
+        var sql = """
+            INSERT INTO Users (FullName, Username, Email, PasswordHash)
             OUTPUT INSERTED.UserId
-            VALUES (@FullName, @Username, @Email, @PasswordHash)";
-
-        using var connection = _factory.CreateConnection();
-        return await connection.ExecuteScalarAsync<int>(sql, new
-        {
-            FullName = fullName,
-            Username = username,
-            Email = email,
-            PasswordHash = "IDENTITY_MANAGED"
-        });
+            VALUES (@FullName, @Username, @Email, 'IDENTITY_MANAGED')
+            """;
+        if (factory.Portable) sql = sql.Replace("OUTPUT INSERTED.UserId", "") + " RETURNING UserId";
+        using var db = factory.CreateConnection();
+        await db.OpenAsync();
+        using var tx = db.BeginTransaction();
+        var id = await db.ExecuteScalarAsync<int>(sql,
+            new { FullName = fullName, Username = username, Email = email }, tx);
+        await link(id);
+        tx.Commit();
     }
 }

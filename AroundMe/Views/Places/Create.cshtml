@@ -1,44 +1,47 @@
 @model AroundMe.ViewModels.PlaceCreateViewModel
-@{ ViewData["Title"] = "Share a Place"; }
+@{
+    var editing = ViewContext.RouteData.Values["action"]?.ToString() == "Edit";
+    ViewData["Title"] = editing ? "Edit place" : "Share a Place";
+}
 
 <div class="form-card mx-auto">
-    <h3 class="fw-bold mb-1">📍 Share a Place</h3>
-    <p class="text-muted mb-4">Apni pasandida jagah doosron ke saath share karo.</p>
+    <h3 class="fw-bold mb-1">📍 @ViewData["Title"]</h3>
+    <p class="text-muted mb-4">@(editing ? "Leave the photo empty to keep the current image." : "Recommend a favorite spot to your community.")</p>
 
     <form method="post" enctype="multipart/form-data">
         <div class="mb-3">
-            <label class="form-label fw-semibold">Place name</label>
+            <label asp-for="PlaceName" class="form-label fw-semibold">Place name</label>
             <input asp-for="PlaceName" class="form-control" placeholder="e.g. Brew & Beans" />
             <span asp-validation-for="PlaceName" class="text-danger"></span>
         </div>
 
         <div class="row">
             <div class="col-md-6 mb-3">
-                <label class="form-label fw-semibold">Category</label>
+                <label asp-for="CategoryId" class="form-label fw-semibold">Category</label>
                 <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
                     <option value="">-- Select --</option>
                 </select>
                 <span asp-validation-for="CategoryId" class="text-danger"></span>
             </div>
             <div class="col-md-6 mb-3">
-                <label class="form-label fw-semibold">Location</label>
+                <label asp-for="Location" class="form-label fw-semibold">Location</label>
                 <input asp-for="Location" class="form-control" placeholder="Area, City" />
                 <span asp-validation-for="Location" class="text-danger"></span>
             </div>
         </div>
 
         <div class="mb-3">
-            <label class="form-label fw-semibold">Description</label>
-            <textarea asp-for="Description" rows="4" class="form-control" placeholder="Yeh jagah kyun achi hai?"></textarea>
+            <label asp-for="Description" class="form-label fw-semibold">Description</label>
+            <textarea asp-for="Description" rows="4" class="form-control" placeholder="What makes this place worth visiting?"></textarea>
             <span asp-validation-for="Description" class="text-danger"></span>
         </div>
 
         <div class="mb-4">
-            <label class="form-label fw-semibold">Photo (jpg, png, webp, max 5 MB)</label>
-            <input asp-for="Photo" type="file" accept="image/*" class="form-control" />
+            <label asp-for="Photo" class="form-label fw-semibold">Photo (jpg, png, webp, max 5 MB)</label>
+            <input asp-for="Photo" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
         </div>
 
-        <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">Post Place</button>
+        <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">@(editing ? "Save changes" : "Post place")</button>
         <div asp-validation-summary="ModelOnly" class="text-danger mt-2"></div><span asp-validation-for="Photo" class="text-danger"></span>
     </form>
 </div>

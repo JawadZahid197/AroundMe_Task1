@@ -1,19 +1,15 @@
+using System.Data.Common;
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 
 namespace AroundMe.Data;
 
-public class SqlConnectionFactory
+public sealed class SqlConnectionFactory(IConfiguration config)
 {
-    private readonly string _connectionString;
+    public bool Portable { get; } = config.GetValue<bool>("UseSqlite");
 
-    public SqlConnectionFactory(IConfiguration configuration)
-    {
-        _connectionString = configuration.GetConnectionString("AroundMeDB")
-            ?? throw new InvalidOperationException("AroundMeDB connection string is missing.");
-    }
-
-    public SqlConnection CreateConnection()
-    {
-        return new SqlConnection(_connectionString);
-    }
+    public DbConnection CreateConnection() => Portable
+        ? new SqliteConnection("Data Source=App_Data/places.db;Foreign Keys=True")
+        : new SqlConnection(config.GetConnectionString("AroundMeDB")
+            ?? throw new InvalidOperationException("Missing AroundMeDB connection string."));
 }

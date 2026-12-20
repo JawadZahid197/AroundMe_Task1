@@ -15,7 +15,7 @@
             <div class="container">
                 <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">📍 AroundMe</a>
 
-                <div class="ms-auto d-flex gap-2">
+                <div class="ms-auto d-flex flex-wrap gap-2">
                     @if (!User.Identity!.IsAuthenticated)
                     {
                         <a class="btn btn-outline-light" asp-controller="Account" asp-action="Login">Login</a>
@@ -23,6 +23,7 @@
                     }
                     else
                     {
+                        <a class="btn btn-outline-light" asp-controller="Places" asp-action="Saved">Saved</a>
                         <a class="btn btn-warning" asp-controller="Places" asp-action="Create">+ Share a Place</a>
                         <span class="text-white align-self-center">@User.Identity?.Name</span>
                         <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="btn btn-danger">Logout</button></form>
@@ -47,7 +48,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
-    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
     @await RenderSectionAsync("Scripts", required: false)
