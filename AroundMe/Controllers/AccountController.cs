@@ -1,3 +1,4 @@
+using AroundMe.Services;
 using AroundMe.Models;
 using AroundMe.Repositories;
 using AroundMe.ViewModels;
@@ -11,11 +12,13 @@ public class AccountController : Controller
 {
     private readonly UserManager<ApplicationUser> _users;
     private readonly SignInManager<ApplicationUser> _signIn;
+    private readonly PlaceUpdates _updates;
     private readonly ILegacyUserRepository _legacyUsers;
 
     public AccountController(UserManager<ApplicationUser> users,
-        SignInManager<ApplicationUser> signIn, ILegacyUserRepository legacyUsers)
+        SignInManager<ApplicationUser> signIn, ILegacyUserRepository legacyUsers, PlaceUpdates updates)
     {
+        _updates = updates;
         _users = users;
         _signIn = signIn;
         _legacyUsers = legacyUsers;
@@ -77,6 +80,7 @@ public class AccountController : Controller
         }
 
         await _signIn.SignInAsync(user, isPersistent: false);
+        await _updates.PublishAsync(null, "member");
         return RedirectToAction("Index", "Home");
     }
 
@@ -95,16 +99,16 @@ public class AccountController : Controller
         }
 
         var user = await _users.FindByEmailAsync(model.Email.Trim());
-        if (user == null)
+        if (user?.LegacyUserId == null)
         {
-            ModelState.AddModelError("", "Invalid email or password.");
+            ModelState.AddModelError("", "Invalid login. After 5 failed attempts, wait 5 minutes before trying again.");
             return View(model);
         }
 
         var result = await _signIn.PasswordSignInAsync(user, model.Password, false, true);
         if (!result.Succeeded)
         {
-            ModelState.AddModelError("", "Invalid email or password.");
+            ModelState.AddModelError("", "Invalid login. After 5 failed attempts, wait 5 minutes before trying again.");
             return View(model);
         }
 

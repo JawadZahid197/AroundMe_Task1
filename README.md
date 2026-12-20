@@ -39,3 +39,7 @@ python3 tests/smoke.py http://localhost:5272
 The test creates two accounts and a temporary post. It checks login, authorization, validation, file upload and cleanup, filtered results, details, comments, likes, bookmarks, editing, and deletion. The test accounts remain in the test database. For an additional browser check, search and switch categories while watching the network panel for GET requests to Home/SearchResults without page reloads.
 
 The D2 and D3 notes describe earlier submissions. Current MVC code uses Controllers, Views, Repositories, Dapper and ASP.NET Core Identity. The project excludes the earlier Razor Pages and D2 service repository from the build.
+
+## Evaluation and real-time updates
+
+See [EVALUATION.md](EVALUATION.md) for a two-window walkthrough, source files, viva questions, cache logging and the browser test. The SignalR browser client is bundled locally under wwwroot/lib/signalr. Node is only needed for the optional Playwright test. Use an 8–128 character password with a lowercase letter and a number when registering.

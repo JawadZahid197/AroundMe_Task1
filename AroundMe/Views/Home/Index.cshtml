@@ -1,91 +1,59 @@
 @model AroundMe.ViewModels.HomeViewModel
-@using Microsoft.AspNetCore.Http
-@{
-    ViewData["Title"] = "Home";
-
-    string Emoji(string category) => category switch
-    {
-        "Cafe" => "☕",
-        "Study Spot" => "📚",
-        "Restaurant" => "🍽️",
-        "Park" => "🌳",
-        "Shopping" => "🛍️",
-        _ => "📍"
-    };
-
-
-}
-
-<!-- HERO -->
-<section class="hero text-center text-white">
-    <h1 class="display-5 fw-bold">Discover places around you</h1>
-    <p class="lead mb-4">Cafes, study spots, parks and hidden gems, recommended by people nearby.</p>
-
-    <form method="get" class="search-box mx-auto" id="search-form" data-results="@Url.Action("SearchResults", "Home")" asp-controller="Home" asp-action="Index">
-        <div class="input-group input-group-lg">
-            <input type="text" name="Search" aria-label="Search places" maxlength="250" value="@Model.Search" class="form-control" placeholder="Search a place, area or keyword..." />
-            @if (Model.CategoryId != 0)
-            {
-                <input type="hidden" name="CategoryId" value="@Model.CategoryId" />
-            }
-            <button type="submit" class="btn btn-warning px-4">🔍 Search</button>
-        </div>
-    </form>
-
-    <div class="stats d-flex justify-content-center gap-4 mt-4">
-        <div><span class="stat-num">@Model.TotalPlaces</span><br />Places shared</div>
-        <div><span class="stat-num">@Model.TotalUsers</span><br />Members</div>
+@{ ViewData["Title"] = "Explore"; }
+<section class="hero">
+    <div class="intro">
+        <p class="eyebrow">The neighborhood guide</p>
+        <h1>Find your next<br /><em>favorite place.</em></h1>
+        <p class="subline">Explore cafés, quiet corners and local finds shared by the community.</p>
+        <form method="get" class="search-box" id="search-form" data-results="@Url.Action("SearchResults", "Home")" asp-controller="Home" asp-action="Index">
+            <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input type="search" name="Search" aria-label="Search places" maxlength="250" value="@Model.Search" placeholder="Search places or areas" />
+            <input type="hidden" name="CategoryId" value="@Model.CategoryId" />
+            <button type="submit" class="btn btn-success">Search</button>
+        </form>
+    </div>
+    <div class="map-art" aria-hidden="true">
+        <svg viewBox="0 0 430 310" fill="none">
+            <defs>
+                <pattern id="blocks" width="90" height="66" patternUnits="userSpaceOnUse" patternTransform="rotate(-22)">
+                    <rect width="90" height="66" fill="#f9ebcf"/>
+                    <path d="M0 0H90M0 0V66M40 0V66M40 32H90" stroke="#fffaf0" stroke-width="8"/>
+                </pattern>
+                <clipPath id="city"><path d="M55 69Q115 5 215 26T385 64Q450 146 372 230T179 283Q61 292 28 204T55 69Z"/></clipPath>
+                <g id="pin"><path d="M0 0Q-32-32-32-52A32 32 0 0 1 32-52Q32-32 0 0Z" fill="currentColor" stroke="#fff" stroke-width="4"/><circle cy="-52" r="11" fill="white"/></g>
+            </defs>
+            <g clip-path="url(#city)">
+                <path fill="url(#blocks)" d="M0 0H430V310H0Z"/>
+                <path fill="#9dceae" d="M40 90 155 44 175 94 66 137ZM257 230 365 187 383 253 281 290Z"/>
+                <path d="M-10 217Q90 137 188 185T309 132T450 56" stroke="#87c8d8" stroke-width="28"/>
+                <path d="M110 0 246 310M0 263 440 85" stroke="white" stroke-width="12"/>
+            </g>
+            <path d="M97 206C186 310 260 181 180 154S204 54 314 135" stroke="#294739" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 9"/>
+            <use href="#pin" transform="translate(97 205) scale(.7)" color="#165646"/>
+            <use href="#pin" transform="translate(316 139) scale(1.2)" color="#db522c"/>
+            <circle cx="190" cy="157" r="12" fill="#fff"/><circle cx="190" cy="157" r="7" fill="#db522c"/>
+            <path d="M42 18V46M28 32H56M393 230V252M382 241H404" stroke="#d28c20" stroke-width="4" stroke-linecap="round"/>
+        </svg>
     </div>
 </section>
-
-<!-- CATEGORY CHIPS -->
-<div class="chips d-flex flex-wrap justify-content-center gap-2 my-4">
-    <a asp-controller="Home" asp-action="Index" asp-route-search="@Model.Search"
-       class="chip ajax-category @(Model.CategoryId == 0 ? "active" : "")">✨ All</a>
-
+<div class="browse-heading">
+    <h2>Explore places</h2>
+    <div class="totals"><span id="place-total">@Model.TotalPlaces @(Model.TotalPlaces == 1 ? "place" : "places")</span> · <span id="member-total">@Model.TotalUsers @(Model.TotalUsers == 1 ? "member" : "members")</span></div>
+    <span class="live-state" role="status">Connecting</span>
+</div>
+<nav class="chips" aria-label="Categories">
+    <a asp-controller="Home" asp-action="Index" asp-route-search="@Model.Search" data-category="0"
+       class="chip ajax-category @(Model.CategoryId == 0 ? "active" : "")">All places</a>
     @foreach (var c in Model.Categories)
     {
         <a asp-controller="Home" asp-action="Index" asp-route-categoryId="@c.CategoryId" asp-route-search="@Model.Search"
-           class="chip ajax-category @(Model.CategoryId == c.CategoryId ? "active" : "")">
-            @Emoji(c.CategoryName) @c.CategoryName
-        </a>
+           data-category="@c.CategoryId" class="chip ajax-category @(Model.CategoryId == c.CategoryId ? "active" : "")">@c.CategoryName</a>
     }
-</div>
-
-<!-- AJAX replaces this section without reloading the page. -->
+</nav>
+<div id="search-status" role="status"></div>
 <div id="place-results" aria-live="polite">
     <partial name="_PlaceResults" model="Model" />
 </div>
-<div id="search-status" class="text-muted small mt-2" role="status"></div>
-
-<!-- HOW IT WORKS -->
-<section class="how mt-5 pt-4">
-    <h3 class="text-center fw-bold mb-4">How AroundMe works</h3>
-    <div class="row g-4 text-center">
-        <div class="col-md-4">
-            <div class="how-card">
-                <div class="how-icon">🔎</div>
-                <h5>Explore</h5>
-                <p class="text-muted mb-0">Search places or filter by category to find what you need.</p>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="how-card">
-                <div class="how-icon">📸</div>
-                <h5>Share</h5>
-                <p class="text-muted mb-0">Found a great spot? Post it with photos and a short description.</p>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="how-card">
-                <div class="how-icon">🔖</div>
-                <h5>Save</h5>
-                <p class="text-muted mb-0">Like, comment and bookmark places to visit later.</p>
-            </div>
-        </div>
-    </div>
-</section>
 @section Scripts {
     <script src="~/js/places-ajax.js" asp-append-version="true"></script>
 }
-

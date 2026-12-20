@@ -1,3 +1,4 @@
+using AroundMe.Services;
 using AroundMe.Models;
 using AroundMe.Repositories;
 using AroundMe.ViewModels;
@@ -11,7 +12,7 @@ namespace AroundMe.Controllers;
 [Authorize, AutoValidateAntiforgeryToken]
 public class PlacesController(IPlaceRepository places, ICategoryRepository categories,
     UserManager<ApplicationUser> users, IWebHostEnvironment environment,
-    ILogger<PlacesController> logger) : Controller
+    PlaceUpdates updates, ILogger<PlacesController> logger) : Controller
 {
     private async Task<int?> ViewerAsync() => (await users.GetUserAsync(User))?.LegacyUserId;
 
@@ -19,7 +20,9 @@ public class PlacesController(IPlaceRepository places, ICategoryRepository categ
     public async Task<IActionResult> Details(int id)
     {
         var details = await places.DetailsAsync(id, await ViewerAsync());
-        return details is null ? NotFound() : View(details);
+        if (details is null) return NotFound();
+        return Request.Headers["X-Requested-With"] == "XMLHttpRequest"
+            ? PartialView("_Details", details) : View(details);
     }
 
     [HttpGet]
@@ -34,7 +37,8 @@ public class PlacesController(IPlaceRepository places, ICategoryRepository categ
     {
         if (await ViewerAsync() is not int user) return Forbid();
         await places.ReactAsync(id, user, bookmark, enabled);
-        return RedirectToAction(nameof(Details), new { id });
+        if (!bookmark) await updates.PublishAsync(id, "like");
+        return MutationResult(id);
     }
 
     [HttpPost]
@@ -44,8 +48,11 @@ public class PlacesController(IPlaceRepository places, ICategoryRepository categ
         if (body?.Trim() is not { Length: > 0 and <= 500 } text)
             TempData["CommentError"] = "Write a comment between 1 and 500 characters.";
         else
+        {
             await places.CommentAsync(id, user, text);
-        return RedirectToAction(nameof(Details), new { id });
+            await updates.PublishAsync(id, "comment");
+        }
+        return MutationResult(id);
     }
 
     [HttpPost]
@@ -53,7 +60,8 @@ public class PlacesController(IPlaceRepository places, ICategoryRepository categ
     {
         if (await ViewerAsync() is not int user) return Forbid();
         await places.RemoveCommentAsync(id, user, commentId);
-        return RedirectToAction(nameof(Details), new { id });
+        await updates.PublishAsync(id, "comment");
+        return MutationResult(id);
     }
 
     [HttpPost]
@@ -63,6 +71,7 @@ public class PlacesController(IPlaceRepository places, ICategoryRepository categ
         var details = await places.DetailsAsync(id, user);
         if (details?.Place.UserId != user || !await places.DeleteAsync(id, user)) return NotFound();
         RemovePhoto(details.Place.ImagePath);
+        await updates.PublishAsync(id, "delete");
         return RedirectToAction("Index", "Home");
     }
 
@@ -136,8 +145,13 @@ public class PlacesController(IPlaceRepository places, ICategoryRepository categ
             throw;
         }
         if (path != null) RemovePhoto(old?.ImagePath);
+        await updates.PublishAsync(id, old == null ? "create" : "edit");
         return RedirectToAction(nameof(Details), new { id });
     }
+
+    private IActionResult MutationResult(int id) =>
+        Request.Headers["X-Requested-With"] == "XMLHttpRequest"
+            ? NoContent() : RedirectToAction(nameof(Details), new { id });
 
     private static async Task<bool> MatchesAsync(IFormFile photo, string? extension)
     {

@@ -1,74 +1,9 @@
 @model AroundMe.Models.PlaceDetails
-@{
-    var place = Model.Place;
-    ViewData["Title"] = place.PlaceName;
-}
-<div class="mx-auto text-break" style="max-width: 820px">
-    <a asp-controller="Home" asp-action="Index" class="link-success">← Explore places</a>
-    <article class="card border-0 rounded-4 shadow-sm overflow-hidden mt-3">
-        @if (!string.IsNullOrEmpty(place.ImagePath))
-        {
-            <img src="@Url.Content("~/" + place.ImagePath)" alt="@place.PlaceName"
-                 class="w-100" style="max-height:480px; object-fit:contain; background:#e7f3ee" />
-        }
-        <div class="card-body p-4">
-            <div class="text-success fw-bold">@place.CategoryName · @place.Location</div>
-            <h1 class="mt-2">@place.PlaceName</h1>
-            <p class="text-muted">Shared by @place.Username · @place.LikeCount @(place.LikeCount == 1 ? "like" : "likes")</p>
-            <p style="white-space:pre-wrap">@place.Description</p>
-            @if (Model.ViewerId.HasValue)
-            {
-                <div class="d-flex flex-wrap gap-2">
-                    <form method="post" asp-action="React" asp-route-id="@place.PlaceId">
-                        <button class="btn btn-outline-success" name="enabled" value="@((!place.Liked).ToString())">@(place.Liked ? "Unlike" : "Like")</button>
-                    </form>
-                    <form method="post" asp-action="React" asp-route-id="@place.PlaceId">
-                        <input type="hidden" name="bookmark" value="true" />
-                        <button class="btn btn-success" name="enabled" value="@((!place.Saved).ToString())">@(place.Saved ? "Remove from saved" : "Save place")</button>
-                    </form>
-                    @if (Model.ViewerId == place.UserId)
-                    {
-                        <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@place.PlaceId">Edit</a>
-                        <details>
-                            <summary class="btn btn-outline-danger">Delete</summary>
-                            <form class="mt-2" method="post" asp-action="Delete" asp-route-id="@place.PlaceId">
-                                <p>This will permanently delete the place and its comments.</p>
-                                <button class="btn btn-danger">Confirm deletion</button>
-                            </form>
-                        </details>
-                    }
-                </div>
-            }
-            else
-            {
-                <a class="btn btn-success" asp-controller="Account" asp-action="Login"
-                   asp-route-returnUrl="@Url.Action("Details", "Places", new { id = place.PlaceId })">Log in to like, save or comment</a>
-            }
-        </div>
-    </article>
-    <section class="mt-4">
-        <h2 class="h4">Comments (@Model.Comments.Count)</h2>
-        @if (Model.ViewerId.HasValue)
-        {
-            <form method="post" asp-action="Comment" asp-route-id="@place.PlaceId">
-                <label for="body" class="form-label">Share a tip about this place</label>
-                <textarea class="form-control" id="body" name="body" maxlength="500" required></textarea>
-                <div class="text-danger" role="alert">@TempData["CommentError"]</div>
-                <button class="btn btn-success my-2">Post comment</button>
-            </form>
-        }
-        @foreach (var comment in Model.Comments)
-        {
-            <div class="bg-white rounded-3 p-3 mt-2">
-                <strong>@comment.Username</strong>
-                <p class="mb-0" style="white-space:pre-wrap">@comment.Body</p>
-                @if (Model.ViewerId == comment.UserId)
-                {
-                    <form method="post" asp-action="RemoveComment" asp-route-id="@place.PlaceId">
-                        <button class="btn btn-link text-danger p-0" name="commentId" value="@comment.CommentId">Delete comment</button>
-                    </form>
-                }
-            </div>
-        }
-    </section>
+@{ ViewData["Title"] = Model.Place.PlaceName; }
+<div class="detail-toolbar">
+    <span class="live-state" role="status">Connecting</span>
+    <span id="feedback" role="status"></span>
+</div>
+<div id="detail" data-id="@Model.Place.PlaceId">
+    <partial name="_Details" model="Model" />
 </div>

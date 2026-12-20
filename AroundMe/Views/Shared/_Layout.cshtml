@@ -9,24 +9,24 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
+<body data-hub="@Url.Content("~/hubs/places")">
     <header>
-        <nav class="navbar navbar-expand-lg navbar-dark" style="background:#1f6f5c;">
+        <nav class="navbar">
             <div class="container">
-                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">📍 AroundMe</a>
+                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index"><svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 33Q1 20 1 14a14 14 0 1 1 28 0Q29 20 15 33" fill="#db522c"/><circle cx="15" cy="14" r="5" fill="white"/></svg>AroundMe</a>
 
                 <div class="ms-auto d-flex flex-wrap gap-2">
                     @if (!User.Identity!.IsAuthenticated)
                     {
-                        <a class="btn btn-outline-light" asp-controller="Account" asp-action="Login">Login</a>
-                        <a class="btn btn-light" asp-controller="Account" asp-action="Register">Sign Up</a>
+                        <a class="btn btn-link" asp-controller="Account" asp-action="Login">Login</a>
+                        <a class="btn btn-success" asp-controller="Account" asp-action="Register">Sign Up</a>
                     }
                     else
                     {
-                        <a class="btn btn-outline-light" asp-controller="Places" asp-action="Saved">Saved</a>
-                        <a class="btn btn-warning" asp-controller="Places" asp-action="Create">+ Share a Place</a>
-                        <span class="text-white align-self-center">@User.Identity?.Name</span>
-                        <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="btn btn-danger">Logout</button></form>
+                        <a class="btn btn-link" asp-controller="Places" asp-action="Saved">Saved</a>
+                        <a class="btn btn-success" asp-controller="Places" asp-action="Create">+ Share a Place</a>
+                        <span class="account-name align-self-center">@User.Identity?.Name</span>
+                        <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="btn btn-outline-secondary">Logout</button></form>
                     }
                 </div>
             </div>
@@ -41,7 +41,7 @@
         </main>
     </div>
 
-    <footer class="text-center py-3 bg-light mt-5">
+    <footer class="text-center py-3 mt-5">
         &copy; 2026 AroundMe · <a asp-controller="Home" asp-action="Privacy">Privacy Policy</a>
     </footer>
 
@@ -49,7 +49,11 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
     <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    @if ((string?)ViewContext.RouteData.Values["action"] is "Index" or "Details")
+    {
+        <script src="~/lib/signalr/signalr.min.js"></script>
+        <script src="~/js/live.js" asp-append-version="true"></script>
+    }
 
     @await RenderSectionAsync("Scripts", required: false)
 </body>

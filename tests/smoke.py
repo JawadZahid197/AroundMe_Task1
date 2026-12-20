@@ -11,7 +11,7 @@ from urllib.request import build_opener, HTTPCookieProcessor
 base = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5401"
 assert urlsplit(base).hostname in {"localhost", "127.0.0.1"}
 suffix = uuid.uuid4().hex[:10]
-password = "Test!" + uuid.uuid4().hex
+password = "Test!1" + uuid.uuid4().hex
 png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
 
 
@@ -63,10 +63,20 @@ def missing(action):
 
 
 owner, guest = Browser(), Browser()
+try:
+    guest.client.open(base + "/Account/Register", b"Username=invalid")
+except HTTPError as error:
+    assert error.code == 400
+else:
+    raise AssertionError("Registration must require an antiforgery token")
 create = "/Places/Create"
 assert "Login" in owner.get(create) and owner.path == "/Account/Login"
 assert "Privacy Policy" in owner.get("/Home/Privacy")
 owner.register("owner")
+assert "already registered" in guest.post("/Account/Register", "/Account/Register", dict(
+    Username="again"+suffix, Email=owner.email, FullName="Duplicate",
+    Password=password, ConfirmPassword=password))
+assert "Login" in guest.get("/Places/Saved") and guest.path == "/Account/Login"
 fields = dict(PlaceName="Corner " + suffix, CategoryId=1, Description="Quiet spot", Location="Lahore")
 assert "Choose a JPG" in owner.post(create, create, fields, b"incorrect image data")
 assert "Select a valid category" in owner.post(create, create, dict(fields, CategoryId=99999))
@@ -102,9 +112,18 @@ assert "Helpful" not in guest.post(remove, details, dict(commentId=comment))
 assert "Updated" in owner.post(edit, edit, dict(fields, Description="Updated"))
 assert image in guest.get(details)
 owner.post("/Account/Logout", "/")
-assert "Logout" in owner.post("/Account/Login", "/Account/Login", dict(Email=owner.email, Password=password))
+assert "Invalid login" in owner.post("/Account/Login", "/Account/Login", dict(Email=owner.email, Password="BadPass1"))
+assert "Logout" in owner.post("/Account/Login", "/Account/Login", dict(
+    Email=owner.email, Password=password, ReturnUrl="https://example.invalid/"))
+assert owner.path == "/"
 owner.post(delete, details)
 missing(lambda: guest.get(details))
 missing(lambda: guest.get(image))
 assert details not in guest.get("/Places/Saved")
+guest.post("/Account/Logout", "/")
+login = "/Account/Login"
+for _ in range(5):
+    assert "Invalid login" in guest.post(login, login, dict(Email=guest.email, Password="BadPass1"))
+assert "Invalid login" in guest.post(login, login, dict(Email=guest.email, Password=password))
+print("PASS: CSRF, anonymous restrictions, duplicate email, login errors, safe redirect and lockout")
 print("PASS: accounts, uploads, search, privacy, ownership, likes, bookmarks, comments, edit and deletion")
