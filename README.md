@@ -1,0 +1,46 @@
+# AroundMe • Deliverable 5
+
+AroundMe lets visitors discover local recommendations and lets members share, discuss and save places. The IIS demo runs at [localhost on port 8080](http://localhost:8080/) on the configured Windows computer. Visual Studio uses a separate LocalDB data set. Accounts created in one instance do not automatically appear in the other.
+
+## Evaluation walkthrough
+
+1. Open [the static prototype](D1/index.html) for the standalone Bootstrap home, login and signup pages. The following steps use the live MVC application.
+2. Open the IIS site in two browser profiles. Search for a neighborhood and select a category. The result cards change through AJAX. Open a place and return home to see Recently viewed.
+3. Register in one profile with a unique username and email, a full name and an optional city. Guests can browse. Signed-in members have My places and Share a Place. The project has one member type. Ownership determines edit and delete access.
+4. Post a place with a category, description and location. Optionally upload a JPEG, PNG or WebP up to 5 MB. Watch the other window for a SignalR notification. Edit the post, replace or remove the photo, then return to My places.
+5. Register a different member in the second profile. Like and save the place, find it under My places, and add, edit and delete a comment. Only the author can change a comment. Only the place owner can edit or delete the place.
+6. Sign out to clear recent history. Sign back in to see saved places. Delete the test place as its owner. Its comments, likes and bookmarks are removed in the same SQL transaction.
+
+## Run from source on Windows
+
+Install the .NET 10 SDK, SQL Server Express LocalDB and sqlcmd. Open PowerShell in the solution directory. For a **new installation only**, create the empty application database and populate it with tables and categories. Existing installations should retain both databases and their uploads.
+
+```powershell
+sqlcmd -S "(localdb)\MSSQLLocalDB" -C -b -Q "CREATE DATABASE AroundMeDB"
+# Continue only if the new database was created successfully.
+sqlcmd -S "(localdb)\MSSQLLocalDB" -C -b -d AroundMeDB -i AroundMe/Database/D4_CreatePlaces.sql
+```
+
+The updated schema includes Comments and Bookmarks. For an older minimal D4 schema missing those tables, run only the final two conditional CREATE TABLE blocks. Identity creates AroundMeIdentityDB on first start. For an existing D2 identity database missing City, back it up and apply AroundMe/Database/D3_Identity_AddCity.sql.
+
+```powershell
+dotnet restore AroundMe.slnx
+dotnet build AroundMe.slnx -c Release
+dotnet run --project AroundMe --launch-profile http
+```
+
+Open [the development server](http://localhost:5272/). A fresh installation starts with an empty directory. Register and share a place to populate it. User accounts, uploaded photos and database files are excluded from the submission.
+
+## IIS
+
+Publish with `dotnet publish AroundMe/AroundMe.csproj -c Release -o artifacts/site`. The configured IIS site uses the .NET 10 Hosting Bundle, an AroundMe pool and Windows authentication to SQL Express on .\SQLEXPRESS for both database connections. Use anonymous HTTP access to the site so ASP.NET Core Identity handles member login. Provide the pool database access and write permission to wwwroot/Uploads. Back up the deployment, take the app offline using app_offline.htm, copy release files while preserving site-specific configuration and uploads, then remove app_offline.htm. The checked-in settings target LocalDB. Do not replace IIS connection strings with those defaults.
+
+This single-instance HTTP deployment is for local coursework. Use HTTPS before exposing it publicly. Session history expires after 30 minutes of inactivity. Session and memory cache reset when the process restarts. SignalR uses a bundled client. Category images can use external photos with local SVG fallbacks.
+
+## Implementation and verification
+
+- MVC controllers and Razor views use ASP.NET Core Identity with EF Core, FullName, City and LegacyUserId. State-changing forms use anti-forgery tokens.
+- Program.cs registers interfaces and repositories through dependency injection. Dapper handles place queries, owner-scoped changes and community interactions. Popular places use a two-minute memory cache with invalidation on updates.
+- The integration test requires Node.js 22+, sqlcmd and permission to clean up its own temporary records in the two demo databases. Run `node tests/evaluation.mjs --iis` on the configured IIS computer. For LocalDB start the app with `dotnet run --project AroundMe --no-launch-profile --urls http://127.0.0.1:5187` and run `node tests/evaluation.mjs` in another terminal. Use only the matching local demo databases.
+- The test registers two temporary accounts, checks authorization, validates input and photos, verifies real-time delivery through SignalR long polling, exercises place and comment CRUD, saves and likes, and checks logout and session clearing. It removes the temporary records in a finally block.
+- Earlier milestone notes are historical. Azure deployment is outside the final requirements.

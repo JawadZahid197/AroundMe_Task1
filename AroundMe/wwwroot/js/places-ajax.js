@@ -13,7 +13,7 @@ $(function () {
             data: { search: search, categoryId: categoryId },
             success: function (html) {
                 $results.html(html);
-                $status.text("Results updated without reloading the page.");
+                $status.text("Results updated.");
             },
             error: function () {
                 $status.text("Could not load places. Please try again.");

@@ -1,4 +1,6 @@
 using AroundMe.Data;
+using AroundMe.Hubs;
+using Microsoft.AspNetCore.DataProtection;
 using AroundMe.Models;
 using AroundMe.Repositories;
 using AroundMe.Services;
@@ -8,6 +10,23 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddMemoryCache();
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+builder.Services.AddSignalR();
+builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+
+var keyPath = builder.Configuration["DataProtectionPath"];
+if (!string.IsNullOrWhiteSpace(keyPath))
+{
+    Directory.CreateDirectory(keyPath);
+    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyPath));
+}
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("IdentityDB")));
@@ -36,6 +55,7 @@ builder.Services.AddScoped<IPlaceRepository, PlaceRepository>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IStatsRepository, StatsRepository>();
 builder.Services.AddScoped<ILegacyUserRepository, LegacyUserRepository>();
+builder.Services.AddScoped<ICommunityRepository, CommunityRepository>();
 builder.Services.AddScoped<HomeService>();
 
 var app = builder.Build();
@@ -46,9 +66,13 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+if (!builder.Configuration.GetValue<bool>("BehindHttpsProxy"))
+{
+    app.UseHttpsRedirection();
+}
 app.UseStaticFiles();
 app.UseRouting();
+app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -63,5 +87,7 @@ using (var scope = app.Services.CreateScope())
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.MapHub<NotificationHub>("/notifications");
 
 app.Run();

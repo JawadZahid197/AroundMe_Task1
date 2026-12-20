@@ -1,23 +1,25 @@
-using AroundMe.Data;
 using AroundMe.Models;
-using Dapper;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace AroundMe.Repositories;
 
 public class CategoryRepository : ICategoryRepository
 {
-    private readonly SqlConnectionFactory _factory;
+    private readonly IRepository<CategoryItem> _repository;
+    private readonly IMemoryCache _cache;
 
-    public CategoryRepository(SqlConnectionFactory factory)
+    public CategoryRepository(IRepository<CategoryItem> repository, IMemoryCache cache)
     {
-        _factory = factory;
+        _repository = repository;
+        _cache = cache;
     }
 
     public async Task<List<CategoryItem>> GetAllAsync()
     {
-        const string sql = "SELECT CategoryId, CategoryName FROM Categories ORDER BY CategoryName";
-        using var connection = _factory.CreateConnection();
-        var categories = await connection.QueryAsync<CategoryItem>(sql);
-        return categories.ToList();
+        return await _cache.GetOrCreateAsync("categories", async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+            return (await _repository.GetAllAsync()).OrderBy(c => c.CategoryName).ToList();
+        }) ?? new List<CategoryItem>();
     }
 }

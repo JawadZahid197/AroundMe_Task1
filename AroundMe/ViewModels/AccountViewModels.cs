@@ -7,10 +7,10 @@ public class RegisterViewModel
     [Required, StringLength(100)]
     public string FullName { get; set; } = "";
 
-    [Required, StringLength(80)]
+    [Required, StringLength(50)]
     public string Username { get; set; } = "";
 
-    [Required, EmailAddress]
+    [Required, EmailAddress, StringLength(100)]
     public string Email { get; set; } = "";
 
     [StringLength(100)]

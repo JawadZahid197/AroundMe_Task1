@@ -11,27 +11,31 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-lg navbar-dark" style="background:#1f6f5c;">
+        <nav class="navbar navbar-expand-lg navbar-light">
             <div class="container">
-                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">📍 AroundMe</a>
+                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index"><span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="2.5"/></svg></span> aroundme<span class="brand-dot">.</span></a>
 
-                <div class="ms-auto d-flex gap-2">
+                <div class="nav-discover"><a asp-controller="Home" asp-action="Index">Discover</a><a asp-controller="Home" asp-action="Privacy">About privacy</a></div><div class="ms-auto d-flex flex-wrap align-items-center gap-2">
                     @if (!User.Identity!.IsAuthenticated)
                     {
-                        <a class="btn btn-outline-light" asp-controller="Account" asp-action="Login">Login</a>
-                        <a class="btn btn-light" asp-controller="Account" asp-action="Register">Sign Up</a>
+                        <a class="btn btn-outline-success" asp-controller="Account" asp-action="Login">Login</a>
+                        <a class="btn btn-success" asp-controller="Account" asp-action="Register">Sign Up</a>
                     }
                     else
                     {
+                        <a class="btn btn-outline-success" asp-controller="Places" asp-action="Mine">My places</a>
                         <a class="btn btn-warning" asp-controller="Places" asp-action="Create">+ Share a Place</a>
-                        <span class="text-white align-self-center">@User.Identity?.Name</span>
-                        <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="btn btn-danger">Logout</button></form>
+                        <span class="nav-user align-self-center">@User.Identity?.Name</span>
+                        <form asp-controller="Account" asp-action="Logout" method="post"><button type="submit" class="btn btn-outline-success">Logout</button></form>
                     }
                 </div>
             </div>
         </nav>
     </header>
 
+    <div class="notification-wrap" >
+        <div id="place-notification" class="alert alert-success d-none" role="status" aria-live="polite"></div>
+    </div>
     @await RenderSectionAsync("PageBanner", required: false)
 
     <div class="container my-4">
@@ -40,16 +44,18 @@
         </main>
     </div>
 
-    <footer class="text-center py-3 bg-light mt-5">
-        &copy; 2026 AroundMe · <a asp-controller="Home" asp-action="Privacy">Privacy Policy</a>
+    <footer class="site-footer py-4 mt-5">
+        <div class="container footer-inner"><div><strong>aroundme.</strong><p>Discover more of the city you call home.</p></div><div><a asp-controller="Home" asp-action="Index">Explore places</a><a asp-controller="Home" asp-action="Privacy">Privacy Policy</a><small>&copy; 2026 AroundMe</small></div></div>
     </footer>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
-    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script src="~/js/notifications.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

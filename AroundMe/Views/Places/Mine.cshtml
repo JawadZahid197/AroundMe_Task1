@@ -1,0 +1,12 @@
+@model AroundMe.Models.CollectionView
+@{ ViewData["Title"] = "My places"; }
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <h1>My places</h1>
+    <a class="btn btn-success" asp-action="Create">Share a place</a>
+</div>
+<h2 class="h4">Shared by me</h2>
+@if (Model.Mine.Count == 0) { <p>Your recommendations will appear here.</p> }
+else { <partial name="~/Views/Home/_PlaceResults.cshtml" model="@(new AroundMe.ViewModels.HomeViewModel { Places = Model.Mine })" /> }
+<h2 class="h4 mt-5">Saved places</h2>
+@if (Model.Saved.Count == 0) { <p>Open a place and select Save place to keep it here.</p> }
+else { <partial name="~/Views/Home/_PlaceResults.cshtml" model="@(new AroundMe.ViewModels.HomeViewModel { Places = Model.Saved })" /> }

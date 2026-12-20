@@ -1,9 +1,9 @@
 @model AroundMe.ViewModels.PlaceCreateViewModel
-@{ ViewData["Title"] = "Share a Place"; }
+@{ bool editing = ViewBag.Editing == true; ViewData["Title"] = editing ? "Edit place" : "Share a place"; }
 
 <div class="form-card mx-auto">
-    <h3 class="fw-bold mb-1">📍 Share a Place</h3>
-    <p class="text-muted mb-4">Apni pasandida jagah doosron ke saath share karo.</p>
+    <h3 class="fw-bold mb-1">@ViewData["Title"]</h3>
+    <p class="text-muted mb-4">Recommend a place worth discovering.</p>
 
     <form method="post" enctype="multipart/form-data">
         <div class="mb-3">
@@ -29,7 +29,7 @@
 
         <div class="mb-3">
             <label class="form-label fw-semibold">Description</label>
-            <textarea asp-for="Description" rows="4" class="form-control" placeholder="Yeh jagah kyun achi hai?"></textarea>
+            <textarea asp-for="Description" rows="4" class="form-control" placeholder="What makes this place worth visiting?"></textarea>
             <span asp-validation-for="Description" class="text-danger"></span>
         </div>
 
@@ -38,7 +38,11 @@
             <input asp-for="Photo" type="file" accept="image/*" class="form-control" />
         </div>
 
-        <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">Post Place</button>
+        @if (editing)
+        {
+            <label class="mb-3"><input asp-for="RemovePhoto" /> Remove current photo</label>
+        }
+        <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">@(editing ? "Save changes" : "Post place")</button>
         <div asp-validation-summary="ModelOnly" class="text-danger mt-2"></div><span asp-validation-for="Photo" class="text-danger"></span>
     </form>
 </div>

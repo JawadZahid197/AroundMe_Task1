@@ -1,0 +1,13 @@
+@model List<AroundMe.Models.PlaceCard>
+@if (Model.Count > 0)
+{
+    <section class="collection my-4">
+        <h4>Popular places</h4>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var place in Model)
+            {
+                <a class="collection-link" asp-controller="Home" asp-action="Details" asp-route-id="@place.PlaceId">@place.PlaceName</a>
+            }
+        </div>
+    </section>
+}

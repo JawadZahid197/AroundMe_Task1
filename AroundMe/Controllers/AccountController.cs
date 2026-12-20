@@ -120,6 +120,7 @@ public class AccountController : Controller
     public async Task<IActionResult> Logout()
     {
         await _signIn.SignOutAsync();
+        HttpContext.Session.Clear();
         return RedirectToAction("Index", "Home");
     }
 }

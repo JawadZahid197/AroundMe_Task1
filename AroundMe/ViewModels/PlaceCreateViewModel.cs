@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 namespace AroundMe.ViewModels;
 public class PlaceCreateViewModel
 {
-    [Required, StringLength(150)] public string PlaceName
+    [Required, StringLength(100)] public string PlaceName
     {
         get;
         set;
@@ -15,7 +15,7 @@ public class PlaceCreateViewModel
         get;
         set;
     }
-    [Required, StringLength(250)] public string Location
+    [Required, StringLength(200)] public string Location
     {
         get;
         set;
@@ -27,6 +27,7 @@ public class PlaceCreateViewModel
         set;
     }
     ="";
+    public bool RemovePhoto { get; set; }
     public IFormFile? Photo
     {
         get;

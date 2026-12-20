@@ -23,6 +23,7 @@ public class PlaceRepository : IPlaceRepository
             INNER JOIN Categories c ON p.CategoryId = c.CategoryId
             INNER JOIN Users u ON p.UserId = u.UserId
             WHERE (@Search = '' OR p.PlaceName LIKE '%' + @Search + '%'
+                OR c.CategoryName LIKE '%' + @Search + '%'
                 OR p.Description LIKE '%' + @Search + '%'
                 OR p.Location LIKE '%' + @Search + '%')
               AND (@CategoryId = 0 OR p.CategoryId = @CategoryId)
@@ -55,5 +56,35 @@ public class PlaceRepository : IPlaceRepository
             Location = model.Location.Trim(),
             ImagePath = imagePath
         });
+    }
+
+    public async Task<bool> UpdateAsync(int id, int owner, PlaceCreateViewModel model, string? image)
+    {
+        using var db = _factory.CreateConnection();
+        return await db.ExecuteAsync("""
+            UPDATE Places SET PlaceName=@name, CategoryId=@CategoryId, Location=@location,
+            Description=@description, ImagePath=CASE WHEN @remove=1 THEN NULL ELSE COALESCE(@image,ImagePath) END
+            WHERE PlaceId=@id AND UserId=@owner
+            """, new { id, owner, name=model.PlaceName.Trim(), model.CategoryId, location=model.Location.Trim(),
+                description=model.Description.Trim(), image, remove=model.RemovePhoto }) == 1;
+    }
+
+    public async Task<bool> DeleteAsync(int id, int owner)
+    {
+        using var db = _factory.CreateConnection();
+        return await db.ExecuteScalarAsync<int>("""
+            SET XACT_ABORT ON;
+            BEGIN TRAN;
+            IF NOT EXISTS (SELECT 1 FROM Places WITH (XLOCK,HOLDLOCK) WHERE PlaceId=@id AND UserId=@owner)
+            BEGIN ROLLBACK; SELECT 0; RETURN; END;
+            IF OBJECT_ID('dbo.PlaceComments','U') IS NOT NULL DELETE FROM dbo.PlaceComments WHERE PlaceId=@id;
+            IF OBJECT_ID('dbo.PlaceSaves','U') IS NOT NULL DELETE FROM dbo.PlaceSaves WHERE PlaceId=@id;
+            DELETE FROM Comments WHERE PlaceId=@id;
+            DELETE FROM Bookmarks WHERE PlaceId=@id;
+            DELETE FROM Likes WHERE PlaceId=@id;
+            DELETE FROM Places WHERE PlaceId=@id AND UserId=@owner;
+            COMMIT;
+            SELECT 1;
+            """, new { id, owner }) == 1;
     }
 }

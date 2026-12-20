@@ -3,51 +3,37 @@
 @{
     ViewData["Title"] = "Home";
 
-    string Emoji(string category) => category switch
-    {
-        "Cafe" => "☕",
-        "Study Spot" => "📚",
-        "Restaurant" => "🍽️",
-        "Park" => "🌳",
-        "Shopping" => "🛍️",
-        _ => "📍"
-    };
-
-    string Short(string text) => text.Length > 90 ? text.Substring(0, 90) + "..." : text;
 }
 
-<!-- HERO -->
-<section class="hero text-center text-white">
-    <h1 class="display-5 fw-bold">Discover places around you</h1>
-    <p class="lead mb-4">Cafes, study spots, parks and hidden gems, recommended by people nearby.</p>
-
-    <form method="get" class="search-box mx-auto" id="search-form" asp-controller="Home" asp-action="Index">
-        <div class="input-group input-group-lg">
-            <input type="text" name="Search" value="@Model.Search" class="form-control" placeholder="Search a place, area or keyword..." />
-            @if (Model.CategoryId != 0)
-            {
-                <input type="hidden" name="CategoryId" value="@Model.CategoryId" />
-            }
-            <button type="submit" class="btn btn-warning px-4">🔍 Search</button>
-        </div>
-    </form>
-
-    <div class="stats d-flex justify-content-center gap-4 mt-4">
-        <div><span class="stat-num">@Model.TotalPlaces</span><br />Places shared</div>
-        <div><span class="stat-num">@Model.TotalUsers</span><br />Members</div>
+<section class="discover-hero">
+    <div class="hero-copy">
+        <span class="eyebrow">YOUR CITY, REDISCOVERED</span>
+        <h1>Good places.<br />Better days<span>.</span></h1>
+        <p>Find your next coffee spot, study escape or neighborhood favorite. Discover places worth stepping out for.</p>
+        <form method="get" class="search-box discovery-search" id="search-form" asp-controller="Home" asp-action="Index">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <input type="search" name="Search" value="@Model.Search" class="form-control" aria-label="Search places" placeholder="Search places or neighborhoods" />
+            <input type="hidden" name="CategoryId" value="@Model.CategoryId" />
+            <button type="submit" class="btn btn-success">Discover</button>
+        </form>
+        <div class="discovery-stats"><span><strong>@Model.TotalPlaces</strong> places to explore</span><span><strong>@Model.TotalUsers</strong> community members</span></div>
+    </div>
+    <div class="hero-art">
+        <img class="hero-photo" src="@Url.Content("~/images/hero.jpg")" data-photo="hero" alt="Warm, sunlit café interior" fetchpriority="high" />
+        <div class="photo-overlay"><span class="eyebrow">THE LOCAL EDIT</span><strong>Find your new<br />favorite spot.</strong><small>Atmosphere inspiration · illustrative photo</small></div>
     </div>
 </section>
-
+<div class="section-heading" id="discover"><div class="eyebrow">THE DISCOVERY DIRECTORY</div><h2>Explore your neighborhood</h2><p>Browse community recommendations by category.</p></div>
 <!-- CATEGORY CHIPS -->
-<div class="chips d-flex flex-wrap justify-content-center gap-2 my-4">
+<div class="chips d-flex flex-wrap gap-2 my-4">
     <a asp-controller="Home" asp-action="Index" asp-route-search="@Model.Search"
-       class="chip ajax-category @(Model.CategoryId == 0 ? "active" : "")">✨ All</a>
+       class="chip ajax-category @(Model.CategoryId == 0 ? "active" : "")">All places</a>
 
     @foreach (var c in Model.Categories)
     {
         <a asp-controller="Home" asp-action="Index" asp-route-categoryId="@c.CategoryId" asp-route-search="@Model.Search"
            class="chip ajax-category @(Model.CategoryId == c.CategoryId ? "active" : "")">
-            @Emoji(c.CategoryName) @c.CategoryName
+            @c.CategoryName
         </a>
     }
 </div>
@@ -58,29 +44,40 @@
 </div>
 <div id="search-status" class="text-muted small mt-2" role="status"></div>
 
+@await Component.InvokeAsync("PopularPlaces")
+@await Component.InvokeAsync("RecentPlaces")
+
+<section class="inspiration-section">
+    <div class="section-heading"><div class="eyebrow">MAKE A DAY OF IT</div><h2>Find your kind of place</h2><p>Ideas for your next outing. Photos are illustrative.</p></div>
+    <div class="inspiration-grid">
+        <a asp-action="Index" asp-route-search="coffee" class="inspiration-card"><img loading="lazy" src="@Url.Content("~/images/cafe.jpg")" data-photo="cafe" alt="Coffee on a café table" /><span>Coffee breaks <b>↗</b></span></a>
+        <a asp-action="Index" asp-route-search="restaurant" class="inspiration-card"><img loading="lazy" src="@Url.Content("~/images/restaurant.jpg")" data-photo="restaurant" alt="Restaurant interior" /><span>Good food <b>↗</b></span></a>
+        <a asp-action="Index" asp-route-search="park" class="inspiration-card"><img loading="lazy" src="@Url.Content("~/images/park.jpg")" data-photo="park" alt="Green outdoor landscape" /><span>Fresh air <b>↗</b></span></a>
+    </div>
+</section>
 <!-- HOW IT WORKS -->
 <section class="how mt-5 pt-4">
     <h3 class="text-center fw-bold mb-4">How AroundMe works</h3>
     <div class="row g-4 text-center">
         <div class="col-md-4">
             <div class="how-card">
-                <div class="how-icon">🔎</div>
+                <div class="how-icon">01</div>
                 <h5>Explore</h5>
                 <p class="text-muted mb-0">Search places or filter by category to find what you need.</p>
             </div>
         </div>
         <div class="col-md-4">
             <div class="how-card">
-                <div class="how-icon">📸</div>
+                <div class="how-icon">02</div>
                 <h5>Share</h5>
                 <p class="text-muted mb-0">Found a great spot? Post it with photos and a short description.</p>
             </div>
         </div>
         <div class="col-md-4">
             <div class="how-card">
-                <div class="how-icon">🔖</div>
-                <h5>Save</h5>
-                <p class="text-muted mb-0">Like, comment and bookmark places to visit later.</p>
+                <div class="how-icon">03</div>
+                <h5>Revisit</h5>
+                <p class="text-muted mb-0">Return to places you recently explored.</p>
             </div>
         </div>
     </div>

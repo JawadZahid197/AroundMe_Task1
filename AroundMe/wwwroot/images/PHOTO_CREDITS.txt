@@ -1,0 +1,1 @@
+Coffee photograph: scikit-image sample data, coffee.png (source: https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.coffee). Other photos: Unsplash URLs listed in Download-Photos.ps1. SVG category placeholders are original graphics, not venue photos.

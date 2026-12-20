@@ -2,6 +2,8 @@ namespace AroundMe.Models;
 
 public class PlaceCard
 {
+    public int UserId { get; set; }
+    public int CategoryId { get; set; }
     public int PlaceId { get; set; }
     public string PlaceName { get; set; } = "";
     public string Description { get; set; } = "";
