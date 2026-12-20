@@ -1,3 +1,5 @@
+using AroundMe.Services;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using AroundMe.Models;
@@ -11,13 +13,15 @@ namespace AroundMe.Controllers;
 
 public class AccountController : Controller
 {
+    private readonly SignupMail _mail;
     private readonly UserManager<ApplicationUser> _users;
     private readonly SignInManager<ApplicationUser> _signIn;
     private readonly ILegacyUserRepository _legacyUsers;
 
     public AccountController(UserManager<ApplicationUser> users,
-        SignInManager<ApplicationUser> signIn, ILegacyUserRepository legacyUsers)
+        SignInManager<ApplicationUser> signIn, ILegacyUserRepository legacyUsers, SignupMail mail)
     {
+        _mail = mail;
         _users = users;
         _signIn = signIn;
         _legacyUsers = legacyUsers;
@@ -26,12 +30,53 @@ public class AccountController : Controller
     [HttpGet, AllowAnonymous]
     public IActionResult Register()
     {
-        return View(new RegisterViewModel());
+        return View("StartSignup", new EmailSignup());
+    }
+
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken, EnableRateLimiting("signup-mail")]
+    public async Task<IActionResult> SendConfirmation(EmailSignup model)
+    {
+        if (!ModelState.IsValid) return View("StartSignup", model);
+        if (_mail.Preview && (HttpContext.Connection.RemoteIpAddress is not { } ip || !System.Net.IPAddress.IsLoopback(ip))) return Forbid();
+        var email = model.Email.Trim();
+        if (!System.Net.Mail.MailAddress.TryCreate(email, out var parsed) ||
+            parsed.Address != email || !parsed.Host.Contains('.'))
+        {
+            ModelState.AddModelError(nameof(model.Email), "Enter a complete email address.");
+            return View("StartSignup", model);
+        }
+        if (await _users.FindByEmailAsync(email) == null &&
+            await _legacyUsers.FindByEmailAsync(email) == null && !await _mail.SendAsync(email))
+        {
+            ModelState.AddModelError("", "Could not send a code. Please try again later.");
+            return View("StartSignup", model);
+        }
+        return View("ConfirmEmail", new EmailCode { Email = email });
+    }
+
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult VerifyEmail(EmailCode model)
+    {
+        if (!ModelState.IsValid) return View("ConfirmEmail", model);
+        var ticket = _mail.Verify(model.Email, model.Code);
+        if (ticket == null)
+        {
+            ModelState.AddModelError("", "Invalid or expired code. After five incorrect attempts, request a new code.");
+            return View("ConfirmEmail", model);
+        }
+        ModelState.Clear();
+        return View("Register", new RegisterViewModel { Email = model.Email.Trim(), Ticket = ticket });
     }
 
     [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
+        if (!_mail.IsVerified(model.Ticket, model.Email))
+        {
+            ModelState.Clear();
+            ModelState.AddModelError("", "Verify your email to continue. Your session may have expired.");
+            return View("StartSignup", new EmailSignup());
+        }
         if (!ModelState.IsValid)
         {
             return View(model);
@@ -39,7 +84,7 @@ public class AccountController : Controller
 
         if (await _legacyUsers.FindByEmailAsync(model.Email.Trim()) != null)
         {
-            ModelState.AddModelError("", "This email already exists in the D1 database.");
+            ModelState.AddModelError("", "This email is already registered. Please sign in.");
             return View(model);
         }
 
@@ -47,6 +92,7 @@ public class AccountController : Controller
         {
             UserName = model.Username.Trim(),
             Email = model.Email.Trim(),
+            EmailConfirmed = true,
             FullName = model.FullName.Trim(),
             City = model.City?.Trim()
         };
@@ -78,6 +124,7 @@ public class AccountController : Controller
             return View(model);
         }
 
+        _mail.Complete(model.Ticket);
         await _signIn.SignInAsync(user, isPersistent: false);
         return RedirectToAction("Index", "Home");
     }

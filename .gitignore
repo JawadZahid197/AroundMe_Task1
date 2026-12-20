@@ -365,3 +365,6 @@ FodyWeavers.xsd
 /artifacts/
 
 **/appsettings.Production.json
+
+**/appsettings.Mail.json
+**/App_Data/

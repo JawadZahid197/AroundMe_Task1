@@ -1,7 +1,8 @@
 // Run with Node 22+ on Windows against the local demo only.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {readFileSync,readdirSync,unlinkSync} from 'node:fs';
 const iis = process.argv.includes('--iis');
 const base = iis ? 'http://localhost:8080' : 'http://127.0.0.1:5187';
 const instance = iis ? '.\\SQLEXPRESS' : '(localdb)\\MSSQLLocalDB';
@@ -32,10 +33,45 @@ function client(){
 }
 const a=client(), b=client(), anon=client();
 const email=n=>prefix+n+'@example.invalid';
+const preview=process.env.AROUNDME_PREVIEW || (iis ? 'C:/AroundMePublished/App_Data/MailPreview' : 'AroundMe/App_Data/MailPreview');
+async function requestCode(c,n){
+    assert.match(await c('/Account/Register'),/Local demo/,'Use preview mode only for these tests');
+    const response=await c('/Account/SendConfirmation',{Email:email(n)},200);
+    assert.match(response,/Verify your email/);
+    for(const name of readdirSync(preview).filter(x=>/^[0-9a-f]{32}\.txt$/.test(x))){
+        const file=join(preview,name);
+        const mail=readFileSync(file,'utf8');
+        if(mail.startsWith('To: '+email(n)+'\n')){
+            const code=mail.match(/code is ([0-9]{6})/)[1];
+            unlinkSync(file);
+            assert.ok(!response.includes(code));
+            return code;
+        }
+    }
+    throw Error('No test mail found');
+}
 async function register(c,n){
-    await c('/Account/Register');
-    await c('/Account/Register',{Username:prefix+n,FullName:prefix,Email:email(n),City:'Lahore',Password:password,ConfirmPassword:password});
+    const form={Username:prefix+n,FullName:prefix,Email:email(n),City:'Lahore',Password:password,ConfirmPassword:password};
+    const code=await requestCode(c,n);
+    assert.match(await c('/Account/Register',form,200),/Verify your email to continue/);
+    const verify=Code=>c('/Account/VerifyEmail',{Email:email(n),Code},200);
+    const wrong=code==='000000'?'000001':'000000';
+    assert.match(await verify(wrong),/Invalid or expired/);
+    const setup=await verify(code);
+    const Ticket=setup.match(/name="Ticket"[^>]*value="([A-F0-9]{64})"/)?.[1];
+    assert.ok(Ticket,'Verified signup ticket');
+    assert.match(await verify(code),/Invalid or expired/);
+    assert.match(await c('/Account/Register',{...form,Email:email(3),Ticket},200),/Verify your email to continue/);
+    if(n===1){
+        for(const weak of ['Short1!','alllowercase123!','ALLUPPERCASE123!','MissingDigit!','MissingSymbol123','WhitespaceOnly1 ']){
+            const rejected=await c('/Account/Register',{...form,Ticket,Password:weak,ConfirmPassword:weak},200);
+            assert.match(rejected,/field-validation-error/);
+        }
+    }
+    await c('/Account/Register',{...form,Ticket});
     assert.match(await c('/'),/My places/);
+    assert.match(sql("select City from AroundMeIdentityDB.dbo.AspNetUsers where Email='"+email(n)+"' and EmailConfirmed=1"),/Lahore/);
+    console.log('PASS code required, wrong code, replay, email substitution, password checks and confirmed signup');
 }
 let hub;
 try{
@@ -55,12 +91,11 @@ try{
     }
     await anon('/lib/signalr/signalr.min.js');
     const cat=home.match(/categoryId=(\d+)/i)[1];
-    await a('/Account/Register');
-    for(const weak of ['Short1!','alllowercase123!','ALLUPPERCASE123!','MissingDigit!','MissingSymbol123','WhitespaceOnly1 ']){
-        const rejected=await a('/Account/Register',{Username:prefix+1,FullName:prefix,Email:email(1),Password:weak,ConfirmPassword:weak},200);
-        assert.match(rejected,/field-validation-error/);
-    }
-    console.log('PASS password length and required character classes');
+    const testCode=await requestCode(anon,3);
+    const guess=Code=>anon('/Account/VerifyEmail',{Email:email(3),Code},200);
+    for(let i=0;i<5;i++) await guess(testCode==='000000'?'000001':'000000');
+    assert.match(await guess(testCode),/Invalid or expired/);
+    console.log('PASS code disabled after five incorrect attempts');
     await register(a,1);
     await register(b,2);
     assert.match(sql("select City from AroundMeIdentityDB.dbo.AspNetUsers where Email='"+email(1)+"'"),/Lahore/);
