@@ -9,10 +9,11 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace AroundMe.Controllers;
 
+[Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("posting")]
 [Authorize, AutoValidateAntiforgeryToken]
 public class PlacesController(IPlaceRepository places, ICategoryRepository categories,
-    UserManager<ApplicationUser> users, IWebHostEnvironment environment,
-    PlaceUpdates updates, ILogger<PlacesController> logger) : Controller
+    UserManager<ApplicationUser> users, PhotoStore photos,
+    PlaceUpdates updates) : Controller
 {
     private async Task<int?> ViewerAsync() => (await users.GetUserAsync(User))?.LegacyUserId;
 
@@ -70,7 +71,7 @@ public class PlacesController(IPlaceRepository places, ICategoryRepository categ
         if (await ViewerAsync() is not int user) return Forbid();
         var details = await places.DetailsAsync(id, user);
         if (details?.Place.UserId != user || !await places.DeleteAsync(id, user)) return NotFound();
-        RemovePhoto(details.Place.ImagePath);
+        photos.Remove(details.Place.ImagePath);
         await updates.PublishAsync(id, "delete");
         return RedirectToAction("Index", "Home");
     }
@@ -113,27 +114,24 @@ public class PlacesController(IPlaceRepository places, ICategoryRepository categ
         if (!model.Categories.Any(c => c.Value == model.CategoryId?.ToString()))
             ModelState.AddModelError(nameof(model.CategoryId), "Select a valid category.");
 
-        var photo = model.Photo;
-        var extension = photo is null ? null : Path.GetExtension(photo.FileName).ToLowerInvariant();
-        if (photo != null && (photo.Length is < 12 or > 5242880 || !await MatchesAsync(photo, extension)))
-            ModelState.AddModelError(nameof(model.Photo), "Choose a JPG, PNG or WebP image up to 5 MB.");
+        byte[]? photo = null;
+        if (model.Photo != null)
+        {
+            photo = await PhotoStore.NormalizeAsync(model.Photo);
+            if (photo == null)
+                ModelState.AddModelError(nameof(model.Photo), "Choose a JPG, PNG or WebP up to 5 MB and 16 megapixels.");
+        }
         if (!ModelState.IsValid) return View("Create", model);
 
         string? path = null;
         try
         {
-            if (photo != null)
-            {
-                Directory.CreateDirectory(Path.Combine(environment.WebRootPath, "Uploads"));
-                path = $"Uploads/{Guid.NewGuid():N}{extension}";
-                await using var file = System.IO.File.Create(Path.Combine(environment.WebRootPath, path));
-                await photo.CopyToAsync(file);
-            }
+            if (photo != null) path = await photos.SaveAsync(photo);
             if (id.HasValue)
             {
                 if (!await places.EditAsync(id.Value, user, model, path))
                 {
-                    RemovePhoto(path);
+                    photos.Remove(path);
                     return NotFound();
                 }
             }
@@ -141,10 +139,10 @@ public class PlacesController(IPlaceRepository places, ICategoryRepository categ
         }
         catch
         {
-            RemovePhoto(path);
+            photos.Remove(path);
             throw;
         }
-        if (path != null) RemovePhoto(old?.ImagePath);
+        if (path != null) photos.Remove(old?.ImagePath);
         await updates.PublishAsync(id, old == null ? "create" : "edit");
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -153,29 +151,17 @@ public class PlacesController(IPlaceRepository places, ICategoryRepository categ
         Request.Headers["X-Requested-With"] == "XMLHttpRequest"
             ? NoContent() : RedirectToAction(nameof(Details), new { id });
 
-    private static async Task<bool> MatchesAsync(IFormFile photo, string? extension)
+    [HttpGet("/Uploads/{name}"), AllowAnonymous]
+    public IActionResult Photo(string name)
     {
-        using var stream = photo.OpenReadStream();
-        var bytes = new byte[12];
-        await stream.ReadExactlyAsync(bytes);
-        return extension switch
+        if (photos.Locate(name) is not string file) return NotFound();
+        var type = Path.GetExtension(name) switch
         {
-            ".jpg" or ".jpeg" => bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255,
-            ".png" => bytes.AsSpan().StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
-            ".webp" => bytes.AsSpan().StartsWith("RIFF"u8) && bytes.AsSpan(8).SequenceEqual("WEBP"u8),
-            _ => false
+            ".webp" => "image/webp",
+            ".png" => "image/png",
+            _ => "image/jpeg"
         };
-    }
-
-    private void RemovePhoto(string? path)
-    {
-        if (path is null || path != "Uploads/" + Path.GetFileName(path) ||
-            !Guid.TryParseExact(Path.GetFileNameWithoutExtension(path), "N", out _)) return;
-        try { System.IO.File.Delete(Path.Combine(environment.WebRootPath, path)); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            logger.LogWarning(ex, "Could not remove old place photo {Photo}", path);
-        }
+        return PhysicalFile(file, type);
     }
 
     private async Task FillCategoriesAsync(PlaceCreateViewModel model)

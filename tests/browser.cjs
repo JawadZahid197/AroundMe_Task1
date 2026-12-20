@@ -31,6 +31,13 @@ async function run(browser) {
         page.on("response", r => { if (r.status() >= 500) errors.push(r.url()); });
     }
     try {
+        await owner.goto(root + "/Account/Login");
+        await owner.fill("#Password", "example");
+        await button(owner, "Show").click();
+        assert.equal(await owner.locator("#Password").getAttribute("type"), "text");
+        await button(owner, "Hide").click();
+        await owner.fill("#Password", "");
+        if (process.env.CAPTURE) await owner.screenshot({ path: "login.png", fullPage: true });
         await register(owner, "author");
         await register(reader, "guest");
         await fit(reader);
@@ -51,6 +58,7 @@ async function run(browser) {
         await button(owner, "Post place").click();
         await visible(owner, "Live");
         await visible(reader, name);
+        assert.equal(await reader.locator(".place-card img").count(), 0);
         await fit(reader);
         console.log("PASS live creation and mobile width");
         if (process.env.CAPTURE) await reader.screenshot({ path: "mobile.png", fullPage: true });

@@ -8,7 +8,7 @@ Use the .NET 10 SDK and run the following from the repository root.
 dotnet run --project AroundMe --launch-profile Portable
 ```
 
-Open http://localhost:5272 in a regular window and a private window. Use two separate accounts with different emails. Each new password needs 8–128 characters with a lowercase letter and a digit. Wait for the green Live indicator on Explore and Details. Keep the terminal and the browser Network panel visible.
+Open http://localhost:5272 in a regular window and a private window. Use two separate accounts with different emails. Each new password needs 8–128 characters with uppercase, lowercase, a digit and a punctuation symbol. Wait for the green Live indicator on Explore and Details. Keep the terminal and the browser Network panel visible.
 
 Portable runs SQLite. If the evaluator requires SQL Server, use the http profile on Windows with LocalDB or configure both SQL Server connection strings. The two profiles use separate data. Check the SQL Server setup and IIS instructions in README.md before the demo.
 

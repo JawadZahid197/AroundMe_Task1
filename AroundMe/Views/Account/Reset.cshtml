@@ -1,0 +1,14 @@
+@model AroundMe.ViewModels.ResetModel
+@{ ViewData["Title"] = "New password"; }
+<section class="auth-panel">
+    <p class="eyebrow">AroundMe · Account</p>
+    <h1>Choose a new password</h1>
+    <form asp-action="Reset" method="post">
+        <input asp-for="Id" type="hidden" />
+        <input asp-for="Code" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <partial name="_Password" model="Model" />
+        <button class="btn btn-success w-100">Update password</button>
+    </form>
+    <a class="d-block mt-3" asp-action="Recover">Request another link</a>
+</section>

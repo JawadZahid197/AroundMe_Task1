@@ -1,10 +1,5 @@
 @model AroundMe.ViewModels.HomeViewModel
 @{
-    string Emoji(string category) => category switch
-    {
-        "Cafe" => "☕", "Study Spot" => "📚", "Restaurant" => "🍽️",
-        "Park" => "🌳", "Shopping" => "🛍️", _ => "📍"
-    };
     string Short(string text) => text.Length > 90 ? text[..90] + "..." : text;
 }
 <span hidden data-places="@Model.TotalPlaces" data-members="@Model.TotalUsers"></span>
@@ -32,19 +27,14 @@ else
         {
             <div class="col-12 col-md-6 col-lg-4">
                 <div class="place-card card h-100 border-0 shadow-sm" style="animation-delay:@(Math.Min(i, 6) * 60)ms">
-                    <div class="place-img">
-                        @if (!string.IsNullOrEmpty(p.ImagePath))
-                        {
+                    @if (!string.IsNullOrEmpty(p.ImagePath))
+                    {
+                        <div class="place-img">
                             <img loading="lazy" src="@Url.Content("~/" + p.ImagePath)" alt="@p.PlaceName" />
-                        }
-                        else
-                        {
-                            <div class="img-fallback">@Emoji(p.CategoryName)</div>
-                        }
-                        <span class="badge cat-badge">@Emoji(p.CategoryName) @p.CategoryName</span>
-                    </div>
-
+                        </div>
+                    }
                     <div class="card-body">
+                        <div class="category-label">@p.CategoryName</div>
                         <h5 class="card-title fw-bold mb-1">@p.PlaceName</h5>
                         <p class="text-muted small mb-2">@p.Location</p>
                         <p class="card-text">@Short(p.Description)</p>

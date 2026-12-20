@@ -1,0 +1,18 @@
+@model AroundMe.ViewModels.EmailRequest
+@{
+    bool confirm = ViewBag.Confirm;
+    ViewData["Title"] = confirm ? "Confirm your email" : "Reset your password";
+}
+<section class="auth-panel">
+    <p class="eyebrow">AroundMe · Account</p>
+    <h1>@ViewData["Title"]</h1>
+    <p>Enter the email you used when you joined. The link expires after one hour.</p>
+    <form method="post" asp-action="Recover">
+        <input type="hidden" name="confirm" value="@confirm.ToString()" />
+        <label asp-for="Email" class="form-label">Email address</label>
+        <input asp-for="Email" class="form-control" autocomplete="email" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+        <button class="btn btn-success mt-3 w-100">Send link</button>
+    </form>
+    <a class="d-block mt-3" asp-action="Login">Back to sign in</a>
+</section>
