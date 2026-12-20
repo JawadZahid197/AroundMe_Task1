@@ -74,7 +74,9 @@ try{
     await fetch(url,{method:'POST',body:'{"protocol":"json","version":1}'+String.fromCharCode(30)});
     assert.match(await handshake,/\{\}/);
     const form={PlaceName:prefix,CategoryId:cat,Location:'Evaluation',Description:'Temporary integration test'};
-    await a('/Places/Create');
+    const creation=await a('/Places/Create?categoryId='+cat);
+    assert.ok(creation.includes('id="photo-preview"'));
+    assert.ok(creation.includes('selected="selected" value="'+cat+'"') || creation.includes('value="'+cat+'" selected="selected"'));
     await a('/Places/Create',{...form,CategoryId:999999},200);
     await a('/Places/Create',{...form,Photo:new File(['invalid'],'bad.jpg')},200);
     const event=poll().catch(()=> '');
@@ -88,6 +90,7 @@ try{
     console.log('PASS another member and a guest see the new post on their homepages');
     const page=await a(details);
     assert.match(page,/Edit place/);
+    assert.ok(page.includes('www.google.com/maps/search/') && page.includes('id="copy-place"'));
     const img=page.match(/src="(\/Uploads\/[^"]+)"/)[1];
     await anon(img);
     assert.match(await a('/'),/Recently viewed/);
@@ -99,7 +102,8 @@ try{
     await b(edit,form,404);
     await b(del,{},404);
     await client()(del,{},302);
-    await a(edit);
+    assert.ok((await a(edit)).includes(img));
+    console.log('PASS category preselection, photo preview markup, map and sharing links');
     await a(edit,{...form,PlaceName:prefix+'Changed'});
     assert.ok((await a(details)).includes(prefix+'Changed'));
     await a(edit,{...form,RemovePhoto:true});

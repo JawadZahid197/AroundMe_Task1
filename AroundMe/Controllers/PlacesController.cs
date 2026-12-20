@@ -38,10 +38,11 @@ public class PlacesController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(int? categoryId)
     {
         var model = new PlaceCreateViewModel();
         await FillCategoriesAsync(model);
+        if (model.Categories.Any(c => c.Value == categoryId?.ToString())) model.CategoryId = categoryId;
         return View(model);
     }
 
@@ -61,6 +62,7 @@ public class PlacesController : Controller
         };
         await FillCategoriesAsync(model);
         ViewBag.Editing = true;
+        ViewBag.CurrentPhoto = place.ImagePath;
         return View("Create", model);
     }
 
@@ -80,6 +82,7 @@ public class PlacesController : Controller
 
         var old = id.HasValue ? await _cards.GetByIdAsync(id.Value) : null;
         if (id.HasValue && old?.UserId != user.LegacyUserId) return NotFound();
+        ViewBag.CurrentPhoto = old?.ImagePath;
         if (!model.Categories.Any(c => c.Value == model.CategoryId?.ToString()))
             ModelState.AddModelError(nameof(model.CategoryId), "Select a valid category.");
         if (model.RemovePhoto && model.Photo != null)

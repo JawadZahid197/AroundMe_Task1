@@ -5,18 +5,27 @@
 <!-- PLACE CARDS -->
 @if (Model.Places.Count == 0)
 {
-    <div class="empty text-center py-5">
-        <h4 class="mt-3">@(Model.CategoryId == 0 ? "No places shared yet" : "No places in this category yet")</h4>
-        <p class="text-muted">@(Model.CategoryId == 0 ? "Share the first place with your community." : "Choose another category or add a place here.")</p>
-       @if (!User.Identity!.IsAuthenticated)
-        {
-            <a class="btn btn-success" asp-controller="Account" asp-action="Register">Join AroundMe</a>
-        }
-        else
-        {
-            <a class="btn btn-success" asp-controller="Places" asp-action="Create">+ Share a Place</a>
-        }
-    </div>
+    var selected = Model.Categories.FirstOrDefault(c => c.CategoryId == Model.CategoryId);
+    var picture = AroundMe.Models.PlacePhotos.Category(selected?.CategoryName);
+    <section class="empty-directory">
+        <div>
+            <h2>@(selected == null ? "Where would you take a friend?" : $"No places in {selected.CategoryName} yet")</h2>
+            <p>Share a local favorite and a tip for someone visiting for the first time.</p>
+            @if (User.Identity!.IsAuthenticated)
+            {
+                <a class="btn btn-success" asp-controller="Places" asp-action="Create" asp-route-categoryId="@selected?.CategoryId">Share a place</a>
+            }
+            else
+            {
+                <a class="btn btn-success" asp-controller="Account" asp-action="Register">Join AroundMe</a>
+            }
+            @if (selected != null)
+            {
+                <a class="ms-3" asp-controller="Home" asp-action="Index">All places</a>
+            }
+        </div>
+        <img src="@Url.Content("~/images/" + picture + ".jpg")" alt="" />
+    </section>
 }
 else
 {
@@ -33,14 +42,14 @@ else
                     </div>
 
                     <div class="card-body">
-                        <h5 class="card-title fw-bold mb-1">@p.PlaceName</h5>
+                        <h2 class="card-title fw-bold mb-1">@p.PlaceName</h2>
                         <p class="text-muted small mb-2">@p.Location</p>
                         <p class="card-text">@Short(p.Description)</p>
                     </div>
 
                     <div class="card-footer bg-white border-0 d-flex justify-content-between align-items-center pb-3">
                         <small class="text-muted"><strong>@p.Username</strong> · @p.LikeCount @(p.LikeCount == 1 ? "like" : "likes")</small>
-                        <a asp-controller="Home" asp-action="Details" asp-route-id="@p.PlaceId" class="btn-view stretched-link">Details →</a>
+                        <a asp-controller="Home" asp-action="Details" asp-route-id="@p.PlaceId" aria-label="View @p.PlaceName" class="btn-view stretched-link">Details →</a>
                     </div>
                 </div>
             </div>

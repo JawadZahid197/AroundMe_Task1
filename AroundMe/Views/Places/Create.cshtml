@@ -2,47 +2,56 @@
 @{ bool editing = ViewBag.Editing == true; ViewData["Title"] = editing ? "Edit place" : "Share a place"; }
 
 <div class="form-card mx-auto">
-    <h3 class="fw-bold mb-1">@ViewData["Title"]</h3>
-    <p class="text-muted mb-4">Recommend a place worth discovering.</p>
+    <h1 class="mb-2">@ViewData["Title"]</h1>
+    <p class="text-muted mb-4">Your recommendation and username will be visible to everyone.</p>
 
     <form method="post" enctype="multipart/form-data">
         <div class="mb-3">
-            <label class="form-label fw-semibold">Place name</label>
-            <input asp-for="PlaceName" class="form-control" placeholder="e.g. Brew & Beans" />
+            <label asp-for="PlaceName" class="form-label fw-semibold">Place name</label>
+            <input asp-for="PlaceName" class="form-control" placeholder="Name of the place" />
             <span asp-validation-for="PlaceName" class="text-danger"></span>
         </div>
 
         <div class="row">
             <div class="col-md-6 mb-3">
-                <label class="form-label fw-semibold">Category</label>
+                <label asp-for="CategoryId" class="form-label fw-semibold">Category</label>
                 <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
                     <option value="">-- Select --</option>
                 </select>
                 <span asp-validation-for="CategoryId" class="text-danger"></span>
             </div>
             <div class="col-md-6 mb-3">
-                <label class="form-label fw-semibold">Location</label>
-                <input asp-for="Location" class="form-control" placeholder="Area, City" />
+                <label asp-for="Location" class="form-label fw-semibold">Location</label>
+                <input asp-for="Location" class="form-control" placeholder="Street or neighborhood, city" />
                 <span asp-validation-for="Location" class="text-danger"></span>
             </div>
         </div>
 
         <div class="mb-3">
-            <label class="form-label fw-semibold">Description</label>
-            <textarea asp-for="Description" rows="4" class="form-control" placeholder="What makes this place worth visiting?"></textarea>
+            <label asp-for="Description" class="form-label fw-semibold">Description</label>
+            <small class="float-end text-muted" id="description-count"></small>
+            <textarea asp-for="Description" rows="4" maxlength="1000" class="form-control" placeholder="What makes this place worth visiting?"></textarea>
             <span asp-validation-for="Description" class="text-danger"></span>
         </div>
 
         <div class="mb-4">
-            <label class="form-label fw-semibold">Photo (jpg, png, webp, max 5 MB)</label>
-            <input asp-for="Photo" type="file" accept="image/*" class="form-control" />
+            <label asp-for="Photo" class="form-label fw-semibold">Photo (optional)</label>
+            <input asp-for="Photo" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" aria-describedby="photo-tip" />
+            <small id="photo-tip" class="text-muted">JPG, PNG or WebP up to 5 MB. Use a photo you have permission to share.</small>
+            <span asp-validation-for="Photo" class="text-danger d-block"></span>
+            @{ string? current = ViewBag.CurrentPhoto; }
+            <img id="photo-preview" hidden="@(current == null)" src="@(current == null ? null : Url.Content("~/" + current))" alt="Place photo preview" />
+            <button type="button" id="clear-selection" class="btn btn-link p-0 mt-2" hidden>Clear selection</button>
         </div>
 
-        @if (editing)
+        @if (editing && current != null)
         {
             <label class="mb-3"><input asp-for="RemovePhoto" /> Remove current photo</label>
         }
         <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">@(editing ? "Save changes" : "Post place")</button>
-        <div asp-validation-summary="ModelOnly" class="text-danger mt-2"></div><span asp-validation-for="Photo" class="text-danger"></span>
+        <div asp-validation-summary="ModelOnly" class="text-danger mt-2"></div>
     </form>
 </div>
+@section Scripts {
+    <script src="~/js/place-form.js" asp-append-version="true"></script>
+}
