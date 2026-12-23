@@ -28,8 +28,13 @@ if (!string.IsNullOrWhiteSpace(keyPath))
     builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keyPath));
 }
 
+var onAppService = !string.IsNullOrWhiteSpace(builder.Configuration["WEBSITE_SITE_NAME"]);
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("IdentityDB")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("IdentityDB"), sql =>
+    {
+        if (onAppService)
+            sql.EnableRetryOnFailure(8, TimeSpan.FromSeconds(10), new[] { 40613 });
+    }));
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -102,10 +107,11 @@ app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// First-time setup only. Existing databases require the D3 SQL migration
-// to add City; EnsureCreated does not update an existing table.
-using (var scope = app.Services.CreateScope())
+// App Service uses an already provisioned schema. A sleeping database
+// must never prevent the HTTP server from starting.
+if (!onAppService)
 {
+    using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     await db.Database.EnsureCreatedAsync();
 }
